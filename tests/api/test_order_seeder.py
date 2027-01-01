@@ -6,8 +6,8 @@ from sqlalchemy import func, select
 from app.models import Order, OrderItem, OrderStatusHistory
 from app.seeders.category_seeder import seed_categories
 from app.seeders.customer_seeder import seed_customers
-from app.seeders.demo_orders import add_demo_orders, delete_demo_orders
 from app.seeders.modifier_seeder import seed_modifiers
+from app.seeders.order_seeder import add_demo_orders, delete_demo_orders
 from app.seeders.product_seeder import seed_products
 
 
@@ -29,7 +29,10 @@ def test_demo_orders_can_be_added_and_removed_without_touching_real_ones(db, mak
     demo = db.scalars(select(Order).where(Order.id != real.id)).all()
     assert len(demo) == added > 10
     assert all(now - timedelta(days=11) < order.created_at <= now for order in demo)
-    assert all(order.total_amount == sum(item.subtotal for item in order.items) for order in demo)
+    assert all(
+        order.total_amount == sum(item.subtotal for item in order.items)
+        for order in demo
+    )
     with pytest.raises(SystemExit):
         add_demo_orders(db, 10, now)
 

@@ -64,7 +64,9 @@ class OrderChanges:
                         # Notices a connection that broke silently.
                         await connection.execute("SELECT 1")
             except psycopg.Error as error:
-                logger.warning("Live updates lost the database: %s", type(error).__name__)
+                logger.warning(
+                    "Live updates lost the database: %s", type(error).__name__
+                )
             await asyncio.sleep(RETRY_SECONDS)
 
 

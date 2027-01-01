@@ -16,10 +16,17 @@ if TYPE_CHECKING:
 class User(TimestampMixin, Base):
     __tablename__ = "users"
     __table_args__ = (
-        Index("uq_users_one_owner", "is_owner", unique=True, postgresql_where=text("is_owner")),
+        Index(
+            "uq_users_one_owner",
+            "is_owner",
+            unique=True,
+            postgresql_where=text("is_owner"),
+        ),
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     role_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("roles.id", ondelete="RESTRICT"), index=True, nullable=False
     )

@@ -17,7 +17,9 @@ class RoleService:
         self.db = db
         self.repository = RoleRepository(db)
 
-    def list(self, *, offset: int, limit: int, query: str | None = None) -> tuple[list[Role], int]:
+    def list(
+        self, *, offset: int, limit: int, query: str | None = None
+    ) -> tuple[list[Role], int]:
         return self.repository.list(offset=offset, limit=limit, query=query)
 
     def create(self, data: RoleCreate, actor: User) -> Role:

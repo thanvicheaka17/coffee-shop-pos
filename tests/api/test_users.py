@@ -58,7 +58,9 @@ def test_username_must_be_unique(client, admin_headers, payload, make_user):
     created = client.post(
         "/api/users", json=payload(password=NEW_PASSWORD), headers=admin_headers
     )
-    updated = client.put(f"/api/users/{other.id}", json=payload(), headers=admin_headers)
+    updated = client.put(
+        f"/api/users/{other.id}", json=payload(), headers=admin_headers
+    )
     assert [created.status_code, updated.status_code] == [409, 409]
 
 
@@ -76,33 +78,48 @@ def test_username_must_be_unique(client, admin_headers, payload, make_user):
 )
 def test_invalid_input_is_rejected(client, admin_headers, payload, changes):
     data = payload(password=NEW_PASSWORD) | changes
-    assert client.post("/api/users", json=data, headers=admin_headers).status_code == 422
+    assert (
+        client.post("/api/users", json=data, headers=admin_headers).status_code == 422
+    )
 
 
 def test_unknown_role_and_user(client, admin_headers, payload):
     data = payload(password=NEW_PASSWORD, role_id=str(uuid.uuid4()))
-    assert client.post("/api/users", json=data, headers=admin_headers).status_code == 400
+    assert (
+        client.post("/api/users", json=data, headers=admin_headers).status_code == 400
+    )
     url = f"/api/users/{uuid.uuid4()}"
     assert client.get(url, headers=admin_headers).status_code == 404
     assert client.put(url, json=payload(), headers=admin_headers).status_code == 404
     assert client.delete(url, headers=admin_headers).status_code == 404
 
 
-def test_update_keeps_password_and_session(client, admin_headers, payload, make_user, headers, login):
+def test_update_keeps_password_and_session(
+    client, admin_headers, payload, make_user, headers, login
+):
     user = make_user()
     user_headers = headers(user)
-    response = client.put(f"/api/users/{user.id}", json=payload(), headers=admin_headers)
+    response = client.put(
+        f"/api/users/{user.id}", json=payload(), headers=admin_headers
+    )
     assert response.status_code == 200
     assert response.json()["username"] == "sok"
     assert login("sok").status_code == 200
     assert client.get("/api/auth/me", headers=user_headers).status_code == 200
 
 
-def test_new_password_signs_the_user_out(client, admin_headers, payload, make_user, headers, login):
+def test_new_password_signs_the_user_out(
+    client, admin_headers, payload, make_user, headers, login
+):
     user = make_user()
     user_headers = headers(user)
     data = payload(password=NEW_PASSWORD)
-    assert client.put(f"/api/users/{user.id}", json=data, headers=admin_headers).status_code == 200
+    assert (
+        client.put(
+            f"/api/users/{user.id}", json=data, headers=admin_headers
+        ).status_code
+        == 200
+    )
     assert client.get("/api/auth/me", headers=user_headers).status_code == 401
     assert login("sok").status_code == 401
     assert login("sok", NEW_PASSWORD).status_code == 200
@@ -166,13 +183,24 @@ def test_only_the_default_admin_can_edit_their_account(
     url = f"/api/users/{owner.id}"
     data = payload(username="owner", role_id=role_id("admin"))
     for change in ({}, {"password": NEW_PASSWORD}, {"is_active": False}):
-        assert client.put(url, json=data | change, headers=admin_headers).status_code == 403
+        assert (
+            client.put(url, json=data | change, headers=admin_headers).status_code
+            == 403
+        )
     assert client.delete(url, headers=admin_headers).status_code == 409
 
     # Not even the default admin can change their role, or switch the account off.
     own = headers(owner)
-    assert client.put(url, json=data | {"role_id": role_id("cashier")}, headers=own).status_code == 409
-    assert client.put(url, json=data | {"is_active": False}, headers=own).status_code == 409
+    assert (
+        client.put(
+            url, json=data | {"role_id": role_id("cashier")}, headers=own
+        ).status_code
+        == 409
+    )
+    assert (
+        client.put(url, json=data | {"is_active": False}, headers=own).status_code
+        == 409
+    )
     assert client.delete(url, headers=own).status_code == 409
 
     response = client.put(url, json=data | {"password": NEW_PASSWORD}, headers=own)
@@ -182,7 +210,10 @@ def test_only_the_default_admin_can_edit_their_account(
 
 def test_nobody_can_become_the_default_admin(client, admin_headers, payload):
     data = payload(password=NEW_PASSWORD, is_owner=True)
-    assert client.post("/api/users", json=data, headers=admin_headers).json()["is_owner"] is False
+    assert (
+        client.post("/api/users", json=data, headers=admin_headers).json()["is_owner"]
+        is False
+    )
 
 
 def test_forgotten_password_of_the_default_admin(db, owner, login, client, headers):

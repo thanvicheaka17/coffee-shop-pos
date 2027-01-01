@@ -26,7 +26,9 @@ def publish(socket):
 
 
 def test_sends_a_message_after_each_change(client, make_user, headers):
-    with client.websocket_connect(URL, headers=headers(make_user("boss", "admin"))) as socket:
+    with client.websocket_connect(
+        URL, headers=headers(make_user("boss", "admin"))
+    ) as socket:
         for _ in range(2):
             publish(socket)
             assert socket.receive_json() == {"type": "orders_changed"}
@@ -34,9 +36,15 @@ def test_sends_a_message_after_each_change(client, make_user, headers):
 
 def test_needs_a_login_and_the_permissions(client, make_user, headers):
     cashier = headers(make_user("dara", "cashier"))
-    for auth in ({}, {"Authorization": "Bearer wrong"}, {"Authorization": "Basic x"}, cashier):
-        with pytest.raises(WebSocketDisconnect) as refused, client.websocket_connect(
-            URL, headers=auth
+    for auth in (
+        {},
+        {"Authorization": "Bearer wrong"},
+        {"Authorization": "Basic x"},
+        cashier,
+    ):
+        with (
+            pytest.raises(WebSocketDisconnect) as refused,
+            client.websocket_connect(URL, headers=auth),
         ):
             pass
         assert refused.value.code == 1008
@@ -45,7 +53,9 @@ def test_needs_a_login_and_the_permissions(client, make_user, headers):
 def test_closes_after_a_logout(client, db, make_user, headers):
     user = make_user("boss", "admin")
     with client.websocket_connect(URL, headers=headers(user)) as socket:
-        db.query(RefreshToken).filter_by(user_id=user.id).update({"revoked_at": datetime.now(UTC)})
+        db.query(RefreshToken).filter_by(user_id=user.id).update(
+            {"revoked_at": datetime.now(UTC)}
+        )
         db.commit()
         publish(socket)
         with pytest.raises(WebSocketDisconnect) as closed:

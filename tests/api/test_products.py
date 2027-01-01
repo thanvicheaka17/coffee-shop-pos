@@ -73,8 +73,12 @@ def test_supplied_sku_is_kept_and_unique(client, admin_headers, create):
     assert create(sku="LAT-1").json()["sku"] == "LAT-1"
     assert create(sku="LAT-1").status_code == 409
     url = f"{URL}/{create(sku='LAT-2').json()['id']}"
-    assert client.put(url, json={"sku": "LAT-1"}, headers=admin_headers).status_code == 409
-    assert client.put(url, json={"sku": None}, headers=admin_headers).json()["sku"] is None
+    assert (
+        client.put(url, json={"sku": "LAT-1"}, headers=admin_headers).status_code == 409
+    )
+    assert (
+        client.put(url, json={"sku": None}, headers=admin_headers).json()["sku"] is None
+    )
 
 
 def test_generated_sku_fits(create):
@@ -100,7 +104,9 @@ def test_invalid_input_is_rejected(client, admin_headers, create, data):
     assert client.put(url, json=data, headers=admin_headers).status_code == 422
 
 
-def test_category_must_exist_and_be_active(client, admin_headers, create, make_category):
+def test_category_must_exist_and_be_active(
+    client, admin_headers, create, make_category
+):
     inactive = str(make_category("old", is_active=False).id)
     url = f"{URL}/{create().json()['id']}"
     for category_id, expected in ((inactive, 400), (str(uuid.uuid4()), 404)):
@@ -109,7 +115,9 @@ def test_category_must_exist_and_be_active(client, admin_headers, create, make_c
         assert client.put(url, json=data, headers=admin_headers).status_code == expected
 
 
-def test_product_can_stay_in_a_deactivated_category(client, db, admin_headers, create, category):
+def test_product_can_stay_in_a_deactivated_category(
+    client, db, admin_headers, create, category
+):
     url = f"{URL}/{create().json()['id']}"
     category.is_active = False
     db.commit()
@@ -140,7 +148,11 @@ def test_list_sorts_by_name_or_newest_first(client, admin_headers, create, db):
 
     assert _names(get()) == ["Americano", "Latte", "Mocha"]
     assert _names(get(sort="newest")) == ["Latte", "Americano", "Mocha"]
-    assert get(sort="newest").json()["data"]["items"][0]["created_at"].startswith("2026-01-03")
+    assert (
+        get(sort="newest")
+        .json()["data"]["items"][0]["created_at"]
+        .startswith("2026-01-03")
+    )
     assert get(sort="price").status_code == 422
 
 
@@ -182,7 +194,10 @@ def test_permanent_delete(client, db, admin_headers, cashier_headers, create):
     for variant_id in (None, variant.id):
         db.add(
             ProductPrice(
-                product_id=variant.product_id, variant_id=variant_id, currency="USD", price=2
+                product_id=variant.product_id,
+                variant_id=variant_id,
+                currency="USD",
+                price=2,
             )
         )
     db.commit()
@@ -219,7 +234,10 @@ def test_changes_do_not_affect_past_orders(client, db, admin, admin_headers, cre
 
     client.put(url, json={"name": "Mocha"}, headers=admin_headers)
     prices = {"prices": [{"currency": "USD", "price": "9.00"}]}
-    assert client.put(f"{url}/prices", json=prices, headers=admin_headers).status_code == 200
+    assert (
+        client.put(f"{url}/prices", json=prices, headers=admin_headers).status_code
+        == 200
+    )
     assert client.delete(url, headers=admin_headers).status_code == 204
     refused = client.delete(url, params={"permanent": True}, headers=admin_headers)
     assert refused.status_code == 409
@@ -234,7 +252,10 @@ def test_prices_are_replaced(client, admin_headers, create):
     url = f"{product_url}/prices"
     assert client.get(url, headers=admin_headers).json() == []
 
-    usd, khr = {"currency": "USD", "price": "2.50"}, {"currency": "KHR", "price": "10000.00"}
+    usd, khr = (
+        {"currency": "USD", "price": "2.50"},
+        {"currency": "KHR", "price": "10000.00"},
+    )
     new_usd = usd | {"price": "3.00"}
     for sent, expected in (
         ([khr, usd], [usd, khr]),
@@ -245,7 +266,9 @@ def test_prices_are_replaced(client, admin_headers, create):
         response = client.put(url, json={"prices": sent}, headers=admin_headers)
         assert (response.status_code, response.json()) == (200, expected)
         assert client.get(url, headers=admin_headers).json() == expected
-        assert client.get(product_url, headers=admin_headers).json()["prices"] == expected
+        assert (
+            client.get(product_url, headers=admin_headers).json()["prices"] == expected
+        )
 
 
 def test_variant_prices_are_not_touched(client, db, admin_headers, create):
@@ -254,13 +277,18 @@ def test_variant_prices_are_not_touched(client, db, admin_headers, create):
     db.add(variant)
     db.flush()
     price = ProductPrice(
-        product_id=product.id, variant_id=variant.id, currency="USD", price=Decimal("4.00")
+        product_id=product.id,
+        variant_id=variant.id,
+        currency="USD",
+        price=Decimal("4.00"),
     )
     db.add(price)
     db.commit()
     url = f"{URL}/{product.id}/prices"
     assert client.get(url, headers=admin_headers).json() == []
-    assert client.put(url, json={"prices": []}, headers=admin_headers).status_code == 200
+    assert (
+        client.put(url, json={"prices": []}, headers=admin_headers).status_code == 200
+    )
     db.refresh(price)
     assert price.price == Decimal("4.00")
 
@@ -293,7 +321,9 @@ def test_cashier_sees_only_active(client, db, create, make_category, cashier_hea
     closed.is_active = False
     db.commit()
     for params in ({}, {"is_active": False}):
-        assert _names(client.get(URL, params=params, headers=cashier_headers)) == ["Active"]
+        assert _names(client.get(URL, params=params, headers=cashier_headers)) == [
+            "Active"
+        ]
     for path in ("", "/prices"):
         response = client.get(f"{URL}/{active}{path}", headers=cashier_headers)
         assert response.status_code == 200

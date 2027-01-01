@@ -26,7 +26,9 @@ class CustomerRepository:
             .offset(offset)
             .limit(limit)
         ).all()
-        total = self.db.scalar(select(func.count()).select_from(Order).where(belongs_to_customer))
+        total = self.db.scalar(
+            select(func.count()).select_from(Order).where(belongs_to_customer)
+        )
         return orders, total or 0
 
     def list(

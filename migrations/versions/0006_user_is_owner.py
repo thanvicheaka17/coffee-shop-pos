@@ -17,7 +17,8 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     op.add_column(
-        "users", sa.Column("is_owner", sa.Boolean(), server_default="false", nullable=False)
+        "users",
+        sa.Column("is_owner", sa.Boolean(), server_default="false", nullable=False),
     )
     # The first admin of a shop that is already running. New shops get theirs from the seeder.
     op.execute(
@@ -30,7 +31,11 @@ def upgrade() -> None:
         """
     )
     op.create_index(
-        "uq_users_one_owner", "users", ["is_owner"], unique=True, postgresql_where=sa.text("is_owner")
+        "uq_users_one_owner",
+        "users",
+        ["is_owner"],
+        unique=True,
+        postgresql_where=sa.text("is_owner"),
     )
 
 

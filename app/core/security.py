@@ -39,7 +39,12 @@ def create_access_token(
 def create_refresh_token(
     user_id: uuid.UUID, session_id: uuid.UUID, jti: uuid.UUID, expires_at: datetime
 ) -> str:
-    claims = {"sub": str(user_id), "type": "refresh", "sid": str(session_id), "jti": str(jti)}
+    claims = {
+        "sub": str(user_id),
+        "type": "refresh",
+        "sid": str(session_id),
+        "jti": str(jti),
+    }
     return _encode(claims, expires_at)
 
 

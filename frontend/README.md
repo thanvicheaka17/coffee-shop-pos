@@ -29,13 +29,12 @@ While changing styles, also run `npm run css:watch` in a second terminal.
 
 ## Environment variables
 
-They are read from the `.env` of the parent folder. Only `SESSION_SECRET` is needed there.
+They are read from the `.env` of the parent folder. None of these is required.
 
 | Variable | Default | Description |
 |---|---|---|
 | `API_URL` | `http://localhost:8101/api` | Backend URL with its prefix. Only used on the server |
 | `PORT` | `44100` | Port of this app |
-| `SESSION_SECRET` | | Signs the session cookie. Required in production |
 | `SESSION_DIR` | `./node_modules/.cache/sessions` | Sessions and API tokens. Set it to a permanent folder in production |
 | `UPLOAD_DIR` | `./uploads` | Product photos. Must survive restarts, and belongs in your backups |
 | `TRUST_PROXY` | | `1` when behind a reverse proxy, see Deployment |
@@ -79,7 +78,7 @@ E2E_API_URL=http://localhost:8199/api E2E_USERNAME=... E2E_PASSWORD=... npm run 
 ```sh
 docker build -t coffee-shop-pos-frontend .
 docker run -p 127.0.0.1:44100:44100 -v pos_sessions:/data \
-  -e API_URL=http://BACKEND_HOST:8101/api -e SESSION_SECRET=... -e TRUST_PROXY=1 \
+  -e API_URL=http://BACKEND_HOST:8101/api -e TRUST_PROXY=1 \
   coffee-shop-pos-frontend
 ```
 

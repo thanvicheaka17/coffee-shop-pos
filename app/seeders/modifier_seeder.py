@@ -10,7 +10,11 @@ EXTRAS = "Extras"
 
 # Group: name, USD and KHR price of each option.
 OPTIONS = {
-    SUGAR: [("Normal sugar", "0", "0"), ("Less sugar", "0", "0"), ("No sugar", "0", "0")],
+    SUGAR: [
+        ("Normal sugar", "0", "0"),
+        ("Less sugar", "0", "0"),
+        ("No sugar", "0", "0"),
+    ],
     EXTRAS: [
         ("Extra shot", "0.50", "2000"),
         ("Oat milk", "0.50", "2000"),
@@ -26,7 +30,9 @@ def seed_modifiers(session: Session) -> None:
         return
 
     groups = [
-        ModifierGroup(name=SUGAR, selection_type="single", is_required=True, min_selection=1),
+        ModifierGroup(
+            name=SUGAR, selection_type="single", is_required=True, min_selection=1
+        ),
         ModifierGroup(name=EXTRAS, selection_type="multiple", max_selection=3),
     ]
     session.add_all(groups)

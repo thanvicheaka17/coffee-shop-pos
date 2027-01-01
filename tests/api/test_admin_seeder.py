@@ -14,7 +14,9 @@ def test_admin_login_comes_from_settings(db, monkeypatch, login):
     assert login("owner@example.com", "first-password").status_code == 200
 
     # Seeding again never changes an existing account.
-    monkeypatch.setattr(settings, "default_admin_password", SecretStr("second-password"))
+    monkeypatch.setattr(
+        settings, "default_admin_password", SecretStr("second-password")
+    )
     seed_admin(db)
     db.commit()
     assert login("owner@example.com", "first-password").status_code == 200

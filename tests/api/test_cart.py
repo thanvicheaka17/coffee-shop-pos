@@ -72,9 +72,14 @@ def test_a_refused_order_keeps_the_cart(client, cashier, headers, order):
     assert saved(client, auth) == CART
 
 
-@pytest.mark.parametrize("data", [None, [], {"name": "a\u0000"}, {"name": "x" * 1_000_001}])
+@pytest.mark.parametrize(
+    "data", [None, [], {"name": "a\u0000"}, {"name": "x" * 1_000_001}]
+)
 def test_a_cart_that_cannot_be_stored_is_refused(client, cashier, headers, data):
-    assert client.put(URL, json={"data": data}, headers=headers(cashier)).status_code == 422
+    assert (
+        client.put(URL, json={"data": data}, headers=headers(cashier)).status_code
+        == 422
+    )
 
 
 def test_a_cart_needs_a_login(client):

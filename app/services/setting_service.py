@@ -26,7 +26,9 @@ class SettingService:
             try:
                 values[key] = getattr(SettingsUpdate.model_validate({key: value}), key)
             except ValidationError:
-                logger.warning("Setting %s has an unusable value, using the default", key)
+                logger.warning(
+                    "Setting %s has an unusable value, using the default", key
+                )
         return ShopSettings(**values)
 
     def get_one(self, key: str) -> dict[str, Any]:
@@ -64,7 +66,10 @@ class SettingService:
         except ValidationError as exc:
             errors = exc.errors(include_url=False, include_context=False)
             raise RequestValidationError(
-                [error | {"loc": ("body", "value", *error["loc"][1:])} for error in errors]
+                [
+                    error | {"loc": ("body", "value", *error["loc"][1:])}
+                    for error in errors
+                ]
             ) from exc
         self.update(data)
         return self.get_one(key)

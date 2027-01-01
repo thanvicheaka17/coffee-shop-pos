@@ -14,9 +14,10 @@ def request_as(db, make_token):
     app = FastAPI()
     app.dependency_overrides[get_db] = lambda: db
     for permission in Permission:
-        app.get(f"/{permission.value}", dependencies=[Depends(require_permission(permission))])(
-            lambda: "ok"
-        )
+        app.get(
+            f"/{permission.value}",
+            dependencies=[Depends(require_permission(permission))],
+        )(lambda: "ok")
     both = require_permission(Permission.ORDERS_VIEW, Permission.ORDERS_CANCEL)
     app.get("/both", dependencies=[Depends(both)])(lambda: "ok")
     client = TestClient(app)
@@ -30,7 +31,9 @@ def request_as(db, make_token):
 
 def test_admin_has_every_permission(request_as, make_user):
     admin = make_user("boss", "admin")
-    assert {p: request_as(admin, p) for p in Permission} == dict.fromkeys(Permission, 200)
+    assert {p: request_as(admin, p) for p in Permission} == dict.fromkeys(
+        Permission, 200
+    )
 
 
 def test_cashier_gets_403_for_everything_else(request_as, make_user):

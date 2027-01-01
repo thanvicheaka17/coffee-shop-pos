@@ -21,7 +21,9 @@ router = APIRouter(prefix="/reports", tags=["Reports"])
 @router.get(
     "/dashboard",
     response_model=DashboardResponse,
-    dependencies=[Depends(require_permission(Permission.DASHBOARD_VIEW, Permission.ORDERS_VIEW))],
+    dependencies=[
+        Depends(require_permission(Permission.DASHBOARD_VIEW, Permission.ORDERS_VIEW))
+    ],
 )
 def get_dashboard(
     db: Db,

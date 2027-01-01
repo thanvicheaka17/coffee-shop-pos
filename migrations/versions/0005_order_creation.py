@@ -17,9 +17,12 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     op.execute(sa.schema.CreateSequence(sa.Sequence("order_number_seq")))
-    op.add_column("orders", sa.Column("request_hash", sa.String(length=64), nullable=True))
     op.add_column(
-        "order_items", sa.Column("sort_order", sa.Integer(), server_default="0", nullable=False)
+        "orders", sa.Column("request_hash", sa.String(length=64), nullable=True)
+    )
+    op.add_column(
+        "order_items",
+        sa.Column("sort_order", sa.Integer(), server_default="0", nullable=False),
     )
 
 

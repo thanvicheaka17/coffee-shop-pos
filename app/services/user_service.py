@@ -98,7 +98,9 @@ class UserService:
     def _ensure_not_last_admin(self, user: User) -> None:
         is_active_admin = user.is_active and user.role.slug == ADMIN_ROLE_SLUG
         if is_active_admin and not self.repository.other_active_admin_exists(user.id):
-            raise conflict("The last active administrator cannot be deactivated or change role")
+            raise conflict(
+                "The last active administrator cannot be deactivated or change role"
+            )
 
     def _commit(self) -> None:
         try:

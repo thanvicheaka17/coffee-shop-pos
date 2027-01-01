@@ -18,7 +18,10 @@ class SettingRepository:
 
     def get_values(self) -> dict[str, Any]:
         """The saved settings. One that was never saved is left out."""
-        return {key: value for key, value in self.db.execute(select(Setting.key, Setting.value))}
+        return {
+            key: value
+            for key, value in self.db.execute(select(Setting.key, Setting.value))
+        }
 
     def save(self, key: str, value: Any, description: str) -> None:
         setting = self.db.scalar(select(Setting).where(Setting.key == key))

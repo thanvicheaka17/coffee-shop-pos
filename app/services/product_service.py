@@ -56,7 +56,9 @@ class ProductService:
     def create(self, data: ProductCreate) -> Product:
         values = data.model_dump(exclude={"category_id"})
         values["sku"] = data.sku or self.generate_unique_sku(data.name)
-        product = Product(category=self._get_assignable_category(data.category_id), **values)
+        product = Product(
+            category=self._get_assignable_category(data.category_id), **values
+        )
         self.repository.add(product)
         self._commit()
         return product
@@ -91,12 +93,16 @@ class ProductService:
                 "This product is in past orders, so it cannot be deleted. Make it inactive instead."
             ) from exc
 
-    def replace_prices(self, product_id: uuid.UUID, data: PricesUpdate) -> list[ProductPrice]:
+    def replace_prices(
+        self, product_id: uuid.UUID, data: PricesUpdate
+    ) -> list[ProductPrice]:
         """Replace the base prices. Variant prices are not touched."""
         product = self.get(product_id)
         self.repository.lock(product)
 
-        self.repository.replace_prices(product.base_prices, data.prices, product_id=product.id)
+        self.repository.replace_prices(
+            product.base_prices, data.prices, product_id=product.id
+        )
         self._commit()
         self.db.expire(product, ["prices"])
         return product.base_prices

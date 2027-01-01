@@ -48,7 +48,8 @@ def list_products(
     user: Viewer,
     category_id: uuid.UUID | None = None,
     is_active: Annotated[
-        bool | None, Query(description="Ignored without products.manage: always active only")
+        bool | None,
+        Query(description="Ignored without products.manage: always active only"),
     ] = None,
     sort: Annotated[
         Literal["name", "newest"], Query(description="newest: last created first")
@@ -114,7 +115,11 @@ def delete_product(
 
 @router.get("/{product_id}/prices", response_model=list[Price])
 def get_product_prices(product_id: uuid.UUID, db: Db, user: Viewer):
-    return ProductService(db).get(product_id, active_only=not _sees_inactive(user)).base_prices
+    return (
+        ProductService(db)
+        .get(product_id, active_only=not _sees_inactive(user))
+        .base_prices
+    )
 
 
 @router.put("/{product_id}/prices", response_model=list[Price], dependencies=can_manage)
@@ -133,7 +138,8 @@ def get_product_modifiers(
     db: Db,
     user: Viewer,
     is_active: Annotated[
-        bool, Query(description="true: hide inactive groups and modifiers from managers too")
+        bool,
+        Query(description="true: hide inactive groups and modifiers from managers too"),
     ] = False,
 ):
     """The product's modifier groups and their options, in display order."""
@@ -148,10 +154,14 @@ def get_product_modifiers(
     "/{product_id}/modifier-groups",
     response_model=list[ProductModifierGroupResponse],
     dependencies=[
-        Depends(require_permission(Permission.PRODUCTS_MANAGE, Permission.MODIFIERS_MANAGE))
+        Depends(
+            require_permission(Permission.PRODUCTS_MANAGE, Permission.MODIFIERS_MANAGE)
+        )
     ],
 )
-def assign_product_modifier_groups(product_id: uuid.UUID, data: AssignModifierGroups, db: Db):
+def assign_product_modifier_groups(
+    product_id: uuid.UUID, data: AssignModifierGroups, db: Db
+):
     """Replace the product's modifier groups. Their order in the list is the display order."""
     product = ProductService(db).get(product_id)
     return ModifierService(db).assign_groups(product, data.group_ids)

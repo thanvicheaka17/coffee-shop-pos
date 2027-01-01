@@ -51,13 +51,18 @@ class ProductRepository:
             .options(contains_eager(Product.category), selectinload(Product.prices))
             .where(*filters)
             .order_by(
-                *([Product.created_at.desc()] if newest_first else []), Product.name, Product.id
+                *([Product.created_at.desc()] if newest_first else []),
+                Product.name,
+                Product.id,
             )
             .offset(offset)
             .limit(limit)
         ).all()
         total = self.db.scalar(
-            select(func.count()).select_from(Product).join(Product.category).where(*filters)
+            select(func.count())
+            .select_from(Product)
+            .join(Product.category)
+            .where(*filters)
         )
         return products, total or 0
 
@@ -66,7 +71,9 @@ class ProductRepository:
 
     def lock(self, product: Product) -> None:
         """Make other price or modifier group changes of this product wait for this one."""
-        self.db.execute(select(Product.id).where(Product.id == product.id).with_for_update())
+        self.db.execute(
+            select(Product.id).where(Product.id == product.id).with_for_update()
+        )
         self.db.expire(product, ["prices", "modifier_group_links"])
 
     def replace_prices(
@@ -96,7 +103,9 @@ class ProductRepository:
 
     def delete(self, product: Product) -> None:
         # Prices and modifier group links go with the product or variant.
-        self.db.execute(delete(ProductVariant).where(ProductVariant.product_id == product.id))
+        self.db.execute(
+            delete(ProductVariant).where(ProductVariant.product_id == product.id)
+        )
         self.db.execute(delete(Product).where(Product.id == product.id))
 
     def add(self, product: Product) -> None:

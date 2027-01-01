@@ -65,7 +65,9 @@ async def dashboard(websocket: WebSocket) -> None:
             sender.cancel()
 
 
-async def send_changes(websocket: WebSocket, session: uuid.UUID, changed: asyncio.Event) -> None:
+async def send_changes(
+    websocket: WebSocket, session: uuid.UUID, changed: asyncio.Event
+) -> None:
     try:
         while True:
             try:

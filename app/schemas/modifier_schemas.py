@@ -16,7 +16,10 @@ AdditionalPrice = Annotated[Decimal, Field(ge=0, max_digits=14, decimal_places=2
 
 
 def check_selection_rules(
-    selection_type: str, min_selection: int, max_selection: int | None, is_required: bool
+    selection_type: str,
+    min_selection: int,
+    max_selection: int | None,
+    is_required: bool,
 ) -> None:
     if max_selection is not None and min_selection > max_selection:
         raise ValueError("min_selection cannot exceed max_selection")
@@ -45,7 +48,10 @@ class ModifierGroupCreate(BaseModel):
     @model_validator(mode="after")
     def validate_selection(self):
         check_selection_rules(
-            self.selection_type, self.min_selection, self.max_selection, self.is_required
+            self.selection_type,
+            self.min_selection,
+            self.max_selection,
+            self.is_required,
         )
         return self
 

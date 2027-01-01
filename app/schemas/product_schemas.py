@@ -16,7 +16,9 @@ class Price(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     currency: Literal["USD", "KHR"]
-    price: Annotated[Decimal, Field(ge=0, max_digits=14, decimal_places=2, examples=["2.50"])]
+    price: Annotated[
+        Decimal, Field(ge=0, max_digits=14, decimal_places=2, examples=["2.50"])
+    ]
 
 
 def _one_price_per_currency(prices: list[Price]) -> list[Price]:

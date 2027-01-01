@@ -16,7 +16,9 @@ if TYPE_CHECKING:
 class Role(TimestampMixin, Base):
     __tablename__ = "roles"
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     slug: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     permissions: Mapped[list[str]] = mapped_column(
@@ -26,7 +28,9 @@ class Role(TimestampMixin, Base):
         Boolean, default=False, server_default="false", nullable=False
     )
 
-    users: Mapped[list[User]] = relationship(back_populates="role", passive_deletes="all")
+    users: Mapped[list[User]] = relationship(
+        back_populates="role", passive_deletes="all"
+    )
 
     def __repr__(self) -> str:
         return f"<Role(id={self.id}, name={self.name}, slug={self.slug})>"

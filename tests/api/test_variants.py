@@ -27,7 +27,9 @@ def call(client, admin, headers):
     admin_headers = headers(admin)
 
     def _call(method, url, data=None, **params):
-        return client.request(method, url, json=data, params=params, headers=admin_headers)
+        return client.request(
+            method, url, json=data, params=params, headers=admin_headers
+        )
 
     return _call
 
@@ -97,7 +99,13 @@ def test_create_update_and_deactivate(call, product, url):
 
 @pytest.mark.parametrize(
     "data",
-    [{"name": "  "}, {"name": None}, {"name": "x" * 101}, {"name": "nul\x00"}, {"is_active": None}],
+    [
+        {"name": "  "},
+        {"name": None},
+        {"name": "x" * 101},
+        {"name": "nul\x00"},
+        {"is_active": None},
+    ],
 )
 def test_invalid_input_is_rejected(call, url, make_variant, data):
     assert call("POST", url, {"name": "Large"} | data).status_code == 422
@@ -197,7 +205,11 @@ def test_changes_do_not_affect_past_orders(call, db, admin, product, make_varian
     assert call("PUT", f"{variant_url}/prices", prices).status_code == 200
     assert call("DELETE", variant_url).status_code == 204
     db.refresh(item)
-    assert (item.variant_id, item.variant_name, item.unit_price) == (variant.id, "Large", amount)
+    assert (item.variant_id, item.variant_name, item.unit_price) == (
+        variant.id,
+        "Large",
+        amount,
+    )
 
 
 def test_selection_must_be_active_and_belong_to_the_product(
@@ -214,11 +226,15 @@ def test_selection_must_be_active_and_belong_to_the_product(
         assert error.value.status_code == 400
 
 
-def test_cashier_sees_only_active(client, db, product, url, make_variant, cashier_headers):
+def test_cashier_sees_only_active(
+    client, db, product, url, make_variant, cashier_headers
+):
     make_variant("Large")
     make_variant("Old", is_active=False)
     for params in ({}, {"is_active": False}):
-        assert _names(client.get(url, params=params, headers=cashier_headers)) == ["Large"]
+        assert _names(client.get(url, params=params, headers=cashier_headers)) == [
+            "Large"
+        ]
     product.is_active = False
     db.commit()
     assert client.get(url, headers=cashier_headers).status_code == 404

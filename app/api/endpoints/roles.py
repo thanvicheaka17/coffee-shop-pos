@@ -16,12 +16,16 @@ manage_roles = require_permission(Permission.ROLES_MANAGE)
 Actor = Annotated[User, Depends(manage_roles)]
 Db = Annotated[Session, Depends(get_db)]
 
-router = APIRouter(prefix="/roles", tags=["Roles & Permissions"], dependencies=[Depends(manage_roles)])
+router = APIRouter(
+    prefix="/roles", tags=["Roles & Permissions"], dependencies=[Depends(manage_roles)]
+)
 
 
 @router.get("", response_model=Page[RoleResponse])
 def list_roles(pagination: PaginationParams, db: Db):
-    roles, total = RoleService(db).list(offset=pagination.offset, limit=pagination.page_size, query=pagination.query)
+    roles, total = RoleService(db).list(
+        offset=pagination.offset, limit=pagination.page_size, query=pagination.query
+    )
     return {
         "items": roles,
         "total": total,

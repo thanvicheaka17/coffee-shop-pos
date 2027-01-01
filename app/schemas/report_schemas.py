@@ -29,7 +29,9 @@ class CurrencySales(BaseModel):
 
 
 class SalesPoint(BaseModel):
-    start: Annotated[datetime, Field(description="Local time of the shop, without time zone")]
+    start: Annotated[
+        datetime, Field(description="Local time of the shop, without time zone")
+    ]
     order_count: dict[Currency, int]
     sales_value: dict[Currency, Decimal]
     all_orders: Annotated[int, Field(description="Also cancelled orders")]
@@ -42,16 +44,21 @@ class TopProduct(BaseModel):
     image_url: str | None
     quantity: int
     item_value: Annotated[
-        dict[Currency, Decimal], Field(description="Before order discounts, by currency")
+        dict[Currency, Decimal],
+        Field(description="Before order discounts, by currency"),
     ]
 
 
 class DashboardResponse(BaseModel):
     date_from: date
     date_to: date
-    order_count: Annotated[int, Field(description="Every order of the period, also cancelled")]
+    order_count: Annotated[
+        int, Field(description="Every order of the period, also cancelled")
+    ]
     previous_order_count: int
-    today_count: Annotated[int, Field(description="Orders of today, whatever the period is")]
+    today_count: Annotated[
+        int, Field(description="Orders of today, whatever the period is")
+    ]
     status_counts: dict[str, int]
     items_sold: Annotated[int, Field(description="Without cancelled orders")]
     previous_items_sold: int

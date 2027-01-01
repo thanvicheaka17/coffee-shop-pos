@@ -40,7 +40,8 @@ def list_categories(
     db: Db,
     user: Viewer,
     is_active: Annotated[
-        bool | None, Query(description="Ignored without categories.manage: always active only")
+        bool | None,
+        Query(description="Ignored without categories.manage: always active only"),
     ] = None,
 ):
     categories, total = CategoryService(db).list(

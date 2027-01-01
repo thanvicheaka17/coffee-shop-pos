@@ -37,6 +37,7 @@ services:
 
   frontend:
     container_name: coffee-shop-pos-frontend
+    image: coffee-shop-pos-frontend:production
     build:
       context: ./frontend
       target: production
@@ -45,11 +46,10 @@ services:
     environment:
       API_URL: http://api:8000/api
       PORT: 44100
-      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
       TRUST_PROXY: 1
     volumes:
       - sessions:/data
-      - ./frontend/uploads:/data/uploads
+      - uploads:/data/uploads
     depends_on:
       api:
         condition: service_healthy
@@ -79,3 +79,4 @@ services:
 volumes:
   db_data:
   sessions:
+  uploads:

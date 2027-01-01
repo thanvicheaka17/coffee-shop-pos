@@ -27,28 +27,98 @@ class Item(NamedTuple):
 PRODUCTS = {
     "coffee": [
         Item("Espresso", "1.25", "5000", "1510591509098-f4fdc6d0ff04"),
-        Item("Americano", "1.75", "7000", "1521302080334-4bebac2763a6", ("2.25", "9000")),
-        Item("Cappuccino", "2.25", "9000", "1572442388796-11668a67e53d", ("2.75", "11000")),
+        Item(
+            "Americano", "1.75", "7000", "1521302080334-4bebac2763a6", ("2.25", "9000")
+        ),
+        Item(
+            "Cappuccino",
+            "2.25",
+            "9000",
+            "1572442388796-11668a67e53d",
+            ("2.75", "11000"),
+        ),
         Item("Latte", "2.25", "9000", "1509042239860-f550ce710b93", ("2.75", "11000")),
-        Item("Iced milk coffee", "2.00", "8000", "1461023058943-07fcbe16d735", ("2.50", "10000")),
+        Item(
+            "Iced milk coffee",
+            "2.00",
+            "8000",
+            "1461023058943-07fcbe16d735",
+            ("2.50", "10000"),
+        ),
         Item("Mocha", "2.50", "10000", "1485808191679-5f86510681a2", ("3.00", "12000")),
-        Item("Flat white", "2.25", "9000", "1577968897966-3d4325b36b61", ("2.75", "11000")),
-        Item("Iced latte", "2.50", "10000", "1592663527359-cf6642f54cff", ("3.00", "12000")),
-        Item("Caramel macchiato", "2.75", "11000", "1517701604599-bb29b565090c", ("3.25", "13000")),
-        Item("Cold brew", "2.25", "9000", "1517959105821-eaf2591984ca", ("2.75", "11000")),
+        Item(
+            "Flat white",
+            "2.25",
+            "9000",
+            "1577968897966-3d4325b36b61",
+            ("2.75", "11000"),
+        ),
+        Item(
+            "Iced latte",
+            "2.50",
+            "10000",
+            "1592663527359-cf6642f54cff",
+            ("3.00", "12000"),
+        ),
+        Item(
+            "Caramel macchiato",
+            "2.75",
+            "11000",
+            "1517701604599-bb29b565090c",
+            ("3.25", "13000"),
+        ),
+        Item(
+            "Cold brew", "2.25", "9000", "1517959105821-eaf2591984ca", ("2.75", "11000")
+        ),
         Item("Mocha frappe", "3.00", "12000", "1577805947697-89e18249d767"),
-        Item("Hot chocolate", "2.25", "9000", "1542990253-0d0f5be5f0ed", ("2.75", "11000")),
+        Item(
+            "Hot chocolate",
+            "2.25",
+            "9000",
+            "1542990253-0d0f5be5f0ed",
+            ("2.75", "11000"),
+        ),
     ],
     "tea": [
-        Item("Jasmine green tea", "1.50", "6000", "1564890369478-c89ca6d9cde9", ("2.00", "8000")),
-        Item("Lemon iced tea", "1.50", "6000", "1556679343-c7306c1976bc", ("2.00", "8000")),
-        Item("Thai milk tea", "2.00", "8000", "1558857563-b371033873b8", ("2.50", "10000")),
-        Item("Matcha latte", "2.50", "10000", "1515823064-d6e0c04616a7", ("3.00", "12000")),
+        Item(
+            "Jasmine green tea",
+            "1.50",
+            "6000",
+            "1564890369478-c89ca6d9cde9",
+            ("2.00", "8000"),
+        ),
+        Item(
+            "Lemon iced tea",
+            "1.50",
+            "6000",
+            "1556679343-c7306c1976bc",
+            ("2.00", "8000"),
+        ),
+        Item(
+            "Thai milk tea",
+            "2.00",
+            "8000",
+            "1558857563-b371033873b8",
+            ("2.50", "10000"),
+        ),
+        Item(
+            "Matcha latte",
+            "2.50",
+            "10000",
+            "1515823064-d6e0c04616a7",
+            ("3.00", "12000"),
+        ),
         Item("Black tea", "1.25", "5000", "1576092768241-dec231879fc3"),
         Item("Peppermint tea", "1.50", "6000", "1627435601361-ec25f5b1d0e5"),
-        Item("Hot milk tea", "1.75", "7000", "1544787219-7f47ccb76574", ("2.25", "9000")),
         Item(
-            "Strawberry iced tea", "2.00", "8000", "1497534446932-c925b458314e", ("2.50", "10000")
+            "Hot milk tea", "1.75", "7000", "1544787219-7f47ccb76574", ("2.25", "9000")
+        ),
+        Item(
+            "Strawberry iced tea",
+            "2.00",
+            "8000",
+            "1497534446932-c925b458314e",
+            ("2.50", "10000"),
         ),
     ],
     "smoothies": [
@@ -75,7 +145,11 @@ PRODUCTS = {
 }
 
 # Modifier groups of each category, in display order.
-MODIFIER_GROUPS = {"coffee": [SUGAR, EXTRAS], "tea": [SUGAR, EXTRAS], "smoothies": [SUGAR]}
+MODIFIER_GROUPS = {
+    "coffee": [SUGAR, EXTRAS],
+    "tea": [SUGAR, EXTRAS],
+    "smoothies": [SUGAR],
+}
 
 
 def seed_products(session: Session) -> None:
@@ -87,7 +161,9 @@ def seed_products(session: Session) -> None:
         print("Products skipped: some already exist.")
         return
 
-    categories = {category.slug: category for category in session.scalars(select(Category))}
+    categories = {
+        category.slug: category for category in session.scalars(select(Category))
+    }
     groups = {group.name: group for group in session.scalars(select(ModifierGroup))}
     for slug, items in PRODUCTS.items():
         if slug not in categories:
@@ -111,7 +187,9 @@ def seed_products(session: Session) -> None:
             for order, name in enumerate(MODIFIER_GROUPS.get(slug, [])):
                 if name in groups:
                     session.add(
-                        ProductModifierGroup(product=product, group=groups[name], sort_order=order)
+                        ProductModifierGroup(
+                            product=product, group=groups[name], sort_order=order
+                        )
                     )
     print("Products created.")
 
@@ -121,7 +199,11 @@ def image_url(photo: str) -> str:
 
 
 def _add_prices(
-    session: Session, product: Product, variant: ProductVariant | None, usd: str, khr: str
+    session: Session,
+    product: Product,
+    variant: ProductVariant | None,
+    usd: str,
+    khr: str,
 ) -> None:
     for currency, price in (("USD", usd), ("KHR", khr)):
         session.add(

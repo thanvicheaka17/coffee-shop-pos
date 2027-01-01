@@ -13,7 +13,9 @@ def get_me(client, token):
 
 
 def refresh(client, token):
-    return client.post("/api/auth/refresh", headers={"Authorization": f"Bearer {token}"})
+    return client.post(
+        "/api/auth/refresh", headers={"Authorization": f"Bearer {token}"}
+    )
 
 
 def logout(client, token):
@@ -53,11 +55,17 @@ def test_me_rejects_expired_token(client, make_user, make_token):
 
 def test_me_rejects_token_signed_with_another_key(client, make_user, make_token):
     claims = jwt.decode(make_token(make_user()), options={"verify_signature": False})
-    assert get_me(client, jwt.encode(claims, "x" * 64, algorithm="HS256")).status_code == 401
+    assert (
+        get_me(client, jwt.encode(claims, "x" * 64, algorithm="HS256")).status_code
+        == 401
+    )
 
 
 def test_me_rejects_unknown_session(client, make_user):
-    assert get_me(client, create_access_token(make_user().id, uuid.uuid4())).status_code == 401
+    assert (
+        get_me(client, create_access_token(make_user().id, uuid.uuid4())).status_code
+        == 401
+    )
 
 
 def test_deactivated_user_loses_access_at_once(client, db, make_user, login):

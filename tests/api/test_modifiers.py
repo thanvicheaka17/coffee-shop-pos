@@ -24,7 +24,9 @@ def cashier_headers(make_user, headers):
 @pytest.fixture
 def call(client, admin_headers):
     def _call(method, url, data=None, **params):
-        return client.request(method, url, json=data, params=params, headers=admin_headers)
+        return client.request(
+            method, url, json=data, params=params, headers=admin_headers
+        )
 
     return _call
 
@@ -65,7 +67,9 @@ def assign(db, product):
         for position, group in enumerate(groups):
             db.add(
                 ProductModifierGroup(
-                    product_id=product.id, modifier_group_id=group.id, sort_order=position
+                    product_id=product.id,
+                    modifier_group_id=group.id,
+                    sort_order=position,
                 )
             )
         db.commit()
@@ -81,7 +85,9 @@ def _names(response):
 
 
 def test_create_group(call):
-    response = call("POST", GROUPS, {"name": " Toppings ", "selection_type": "multiple"})
+    response = call(
+        "POST", GROUPS, {"name": " Toppings ", "selection_type": "multiple"}
+    )
     assert response.status_code == 201
     body = response.json()
     assert body.pop("id")
@@ -126,11 +132,17 @@ def test_group_update_checks_the_combined_result(call, make_group):
     assert call("PUT", url, {"max_selection": 1}).status_code == 422
     assert call("PUT", url, {"selection_type": "single"}).status_code == 422
     body = call("PUT", url, {"max_selection": None, "is_required": True}).json()
-    assert (body["min_selection"], body["max_selection"], body["is_required"]) == (2, None, True)
+    assert (body["min_selection"], body["max_selection"], body["is_required"]) == (
+        2,
+        None,
+        True,
+    )
 
 
 def test_group_update_does_not_reactivate(call, make_group):
-    body = call("PUT", f"{GROUPS}/{make_group(is_active=False).id}", {"name": "Ice"}).json()
+    body = call(
+        "PUT", f"{GROUPS}/{make_group(is_active=False).id}", {"name": "Ice"}
+    ).json()
     assert (body["name"], body["is_active"]) == ("Ice", False)
 
 
@@ -153,7 +165,11 @@ def test_list_groups(call, make_group):
 def test_create_update_and_deactivate_modifier(call, make_group):
     group = make_group()
     url = f"{GROUPS}/{group.id}/modifiers"
-    data = {"name": "Oat", "additional_price_usd": "0.50", "additional_price_khr": "2000.00"}
+    data = {
+        "name": "Oat",
+        "additional_price_usd": "0.50",
+        "additional_price_khr": "2000.00",
+    }
     response = call("POST", url, data)
     assert response.status_code == 201
     created = response.json()
@@ -185,14 +201,20 @@ def test_create_update_and_deactivate_modifier(call, make_group):
 )
 def test_invalid_modifier_is_rejected(call, make_group, data):
     group = make_group("Milk", "Oat")
-    body = {"name": "Soy", "additional_price_usd": "0", "additional_price_khr": "0"} | data
+    body = {
+        "name": "Soy",
+        "additional_price_usd": "0",
+        "additional_price_khr": "0",
+    } | data
     assert call("POST", f"{GROUPS}/{group.id}/modifiers", body).status_code == 422
     assert call("PUT", f"{MODIFIERS}/{group.modifiers[0].id}", data).status_code == 422
 
 
 def test_modifier_needs_both_prices(call, make_group):
     data = {"name": "Soy", "additional_price_usd": "0"}
-    assert call("POST", f"{GROUPS}/{make_group().id}/modifiers", data).status_code == 422
+    assert (
+        call("POST", f"{GROUPS}/{make_group().id}/modifiers", data).status_code == 422
+    )
 
 
 def test_list_modifiers_of_one_group(call, make_group):
@@ -229,7 +251,9 @@ def test_assign_rejects_bad_groups(call, db, make_group, product):
     ):
         assert call("PUT", url, {"group_ids": ids}).status_code == expected
     db.expire_all()
-    assert [link.modifier_group_id for link in product.modifier_group_links] == [kept.id]
+    assert [link.modifier_group_id for link in product.modifier_group_links] == [
+        kept.id
+    ]
 
     # Deactivating an assigned group does not block later changes to the product's list.
     assert call("DELETE", f"{GROUPS}/{good}").status_code == 204
@@ -239,16 +263,24 @@ def test_assign_rejects_bad_groups(call, db, make_group, product):
 def test_product_options_hide_inactive(
     client, db, call, make_group, product, assign, cashier_headers
 ):
-    assign(make_group("Milk", "Soy", "Oat", "-Old"), make_group("Off", "X", is_active=False))
+    assign(
+        make_group("Milk", "Soy", "Oat", "-Old"),
+        make_group("Off", "X", is_active=False),
+    )
     url = f"/api/products/{product.id}/modifiers"
 
     def options(response):
-        return [(g["name"], [m["name"] for m in g["modifiers"]]) for g in response.json()]
+        return [
+            (g["name"], [m["name"] for m in g["modifiers"]]) for g in response.json()
+        ]
 
     active = [("Milk", ["Oat", "Soy"])]
     assert options(client.get(url, headers=cashier_headers)) == active
     assert options(call("GET", url, is_active=True)) == active
-    assert options(call("GET", url)) == [("Milk", ["Oat", "Old", "Soy"]), ("Off", ["X"])]
+    assert options(call("GET", url)) == [
+        ("Milk", ["Oat", "Old", "Soy"]),
+        ("Off", ["X"]),
+    ]
 
     product.is_active = False
     db.commit()
@@ -264,7 +296,11 @@ def test_product_options_hide_inactive(
         ({"selection_type": "single"}, 0, True),
         ({"selection_type": "single"}, 1, True),
         ({"selection_type": "single"}, 2, False),
-        ({"selection_type": "single", "is_required": True, "min_selection": 1}, 0, False),
+        (
+            {"selection_type": "single", "is_required": True, "min_selection": 1},
+            0,
+            False,
+        ),
         ({"is_required": True, "min_selection": 2}, 1, False),
         ({"is_required": True, "min_selection": 2}, 2, True),
         ({"max_selection": 2}, 2, True),
@@ -281,7 +317,9 @@ def test_selection_limits(db, make_group, product, assign, rules, count, allowed
     ids = [modifier.id for modifier in group.modifiers[:count]]
     service = ModifierService(db)
     if allowed:
-        assert {modifier.id for modifier in service.validate_selection(product, ids)} == set(ids)
+        assert {
+            modifier.id for modifier in service.validate_selection(product, ids)
+        } == set(ids)
     else:
         with pytest.raises(HTTPException) as error:
             service.validate_selection(product, ids)

@@ -40,7 +40,9 @@ class CategoryRepository:
             .offset(offset)
             .limit(limit)
         ).all()
-        total = self.db.scalar(select(func.count()).select_from(Category).where(*filters))
+        total = self.db.scalar(
+            select(func.count()).select_from(Category).where(*filters)
+        )
         return categories, total or 0
 
     def delete(self, category: Category) -> None:

@@ -1,7 +1,7 @@
 FROM node:24-slim AS base
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci && mkdir -p /data && chown node /data
+RUN npm ci && mkdir -p /data/uploads && chown -R node:node /data
 ENV SESSION_DIR=/data UPLOAD_DIR=/data/uploads
 VOLUME /data
 EXPOSE 44100

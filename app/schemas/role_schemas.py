@@ -7,7 +7,9 @@ from pydantic import AfterValidator, BaseModel, ConfigDict
 from app.permissions.definitions import Permission
 
 # Unknown permission names are rejected with a 422. Duplicates are dropped.
-PermissionList = Annotated[list[Permission], AfterValidator(lambda v: list(dict.fromkeys(v)))]
+PermissionList = Annotated[
+    list[Permission], AfterValidator(lambda v: list(dict.fromkeys(v)))
+]
 
 
 class RoleUpdate(BaseModel):

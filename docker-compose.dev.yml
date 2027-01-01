@@ -8,6 +8,8 @@ services:
       - ./main.py:/app/main.py
 
   frontend:
+    # Its own name, so that it never replaces the normal image.
+    image: coffee-shop-pos-frontend:development
     build:
       target: development
     volumes:

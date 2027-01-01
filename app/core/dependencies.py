@@ -34,7 +34,9 @@ def get_current_session(
     return session
 
 
-def get_current_user(session: Annotated[RefreshToken, Depends(get_current_session)]) -> User:
+def get_current_user(
+    session: Annotated[RefreshToken, Depends(get_current_session)],
+) -> User:
     return session.user
 
 

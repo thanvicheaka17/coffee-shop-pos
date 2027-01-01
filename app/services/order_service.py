@@ -41,7 +41,9 @@ def round_total(amount: Decimal, currency: str, khr_rounding_rule: str) -> Decim
     """Round a KHR total to whole 100 riel. The rule "none" and USD change nothing."""
     if currency != "KHR" or khr_rounding_rule == "none":
         return amount
-    hundreds = (amount / 100).quantize(Decimal(1), rounding=KHR_ROUNDING[khr_rounding_rule])
+    hundreds = (amount / 100).quantize(
+        Decimal(1), rounding=KHR_ROUNDING[khr_rounding_rule]
+    )
     return (hundreds * 100).quantize(Decimal("0.01"))
 
 
@@ -57,7 +59,12 @@ class OrderService:
         self.modifiers = ModifierService(self.db)
 
     def list(
-        self, filters: OrderFilters, *, offset: int, limit: int, query: str | None = None
+        self,
+        filters: OrderFilters,
+        *,
+        offset: int,
+        limit: int,
+        query: str | None = None,
     ) -> tuple[list[Order], int]:
         return self.repository.list(filters, offset=offset, limit=limit, query=query)
 
@@ -74,7 +81,9 @@ class OrderService:
         if order is None:
             raise not_found("Order not found")
         if new_status not in ALLOWED_TRANSITIONS.get(order.status, ()):
-            raise conflict(f"Order status cannot change from {order.status} to {new_status}")
+            raise conflict(
+                f"Order status cannot change from {order.status} to {new_status}"
+            )
         self.repository.add(
             OrderStatusHistory(
                 order_id=order.id,
@@ -89,7 +98,9 @@ class OrderService:
         self.db.commit()
         return self.get(order_id)
 
-    def create(self, data: OrderCreate, cashier: User, idempotency_key: str | None) -> Order:
+    def create(
+        self, data: OrderCreate, cashier: User, idempotency_key: str | None
+    ) -> Order:
         cashier_id = cashier.id
         request_hash = hashlib.sha256(data.model_dump_json().encode()).hexdigest()
         # Before any check: a retry must succeed even if the catalog changed in between.
@@ -100,7 +111,9 @@ class OrderService:
 
         settings = self.settings.get()
         if data.currency not in settings.supported_currencies:
-            raise bad_request(f"Orders in {data.currency} are turned off in the settings")
+            raise bad_request(
+                f"Orders in {data.currency} are turned off in the settings"
+            )
         customer_id, customer_name = self._resolve_customer(data)
         items = [
             self._build_item(item, data.currency, position, settings.product_options)
@@ -133,7 +146,9 @@ class OrderService:
             status=status,
             notes=data.notes,
             items=items,
-            status_history=[OrderStatusHistory(new_status=status, changed_by=cashier_id)],
+            status_history=[
+                OrderStatusHistory(new_status=status, changed_by=cashier_id)
+            ],
         )
         # Together with the order: a cart must not survive it, or it could be charged twice.
         self.carts.delete(cashier_id)
@@ -153,8 +168,13 @@ class OrderService:
         self, key: str | None, request_hash: str, cashier_id: uuid.UUID
     ) -> Order | None:
         order = self.repository.get_by_idempotency_key(key) if key else None
-        if order and (order.request_hash, order.cashier_id) != (request_hash, cashier_id):
-            raise conflict("This Idempotency-Key was already used for a different order")
+        if order and (order.request_hash, order.cashier_id) != (
+            request_hash,
+            cashier_id,
+        ):
+            raise conflict(
+                "This Idempotency-Key was already used for a different order"
+            )
         return order
 
     def _resolve_customer(self, data: OrderCreate) -> tuple[uuid.UUID | None, str]:
@@ -215,7 +235,9 @@ class OrderService:
         )
 
     @staticmethod
-    def _price(product: Product, variant: ProductVariant | None, currency: str) -> Decimal:
+    def _price(
+        product: Product, variant: ProductVariant | None, currency: str
+    ) -> Decimal:
         """Only a price set for exactly this product or variant and currency counts."""
         for row in variant.prices if variant else product.base_prices:
             if row.currency == currency:

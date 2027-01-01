@@ -20,7 +20,9 @@ def cashier_headers(make_user, headers):
 @pytest.fixture
 def create(client, admin_headers):
     def _create(**data):
-        return client.post(URL, json={"name": "Hot drinks"} | data, headers=admin_headers)
+        return client.post(
+            URL, json={"name": "Hot drinks"} | data, headers=admin_headers
+        )
 
     return _create
 
@@ -35,7 +37,11 @@ def test_only_name_is_required(client, admin_headers, create):
     body = response.json()
     assert body["name"] == "Hot drinks"
     assert body["slug"].startswith("hot-drinks-")
-    assert (body["description"], body["sort_order"], body["is_active"]) == (None, 0, True)
+    assert (body["description"], body["sort_order"], body["is_active"]) == (
+        None,
+        0,
+        True,
+    )
     assert client.get(f"{URL}/{body['id']}", headers=admin_headers).json() == body
 
 
@@ -62,8 +68,13 @@ def test_duplicate_slug_is_409(client, admin_headers, create):
     create(slug="tea")
     assert create(slug="tea").status_code == 409
     url = f"{URL}/{create(slug='coffee').json()['id']}"
-    assert client.put(url, json={"slug": "tea"}, headers=admin_headers).status_code == 409
-    assert client.put(url, json={"slug": "coffee"}, headers=admin_headers).status_code == 200
+    assert (
+        client.put(url, json={"slug": "tea"}, headers=admin_headers).status_code == 409
+    )
+    assert (
+        client.put(url, json={"slug": "coffee"}, headers=admin_headers).status_code
+        == 200
+    )
 
 
 @pytest.mark.parametrize(
@@ -112,7 +123,9 @@ def test_list_is_sorted_filtered_and_paginated(client, admin_headers, create):
     assert page.json()["data"]["total"] == 3
 
 
-@pytest.mark.parametrize(("query", "names"), [("TEA", ["Iced tea"]), ("%", []), ("_", [])])
+@pytest.mark.parametrize(
+    ("query", "names"), [("TEA", ["Iced tea"]), ("%", []), ("_", [])]
+)
 def test_search(client, admin_headers, create, query, names):
     create(name="Iced tea")
     create(name="Coffee")
@@ -151,9 +164,15 @@ def test_cashier_sees_only_active(client, create, cashier_headers):
     active = create(name="Active").json()
     hidden = create(name="Hidden", is_active=False).json()
     for params in ({}, {"is_active": False}):
-        assert _names(client.get(URL, params=params, headers=cashier_headers)) == ["Active"]
-    assert client.get(f"{URL}/{active['id']}", headers=cashier_headers).status_code == 200
-    assert client.get(f"{URL}/{hidden['id']}", headers=cashier_headers).status_code == 404
+        assert _names(client.get(URL, params=params, headers=cashier_headers)) == [
+            "Active"
+        ]
+    assert (
+        client.get(f"{URL}/{active['id']}", headers=cashier_headers).status_code == 200
+    )
+    assert (
+        client.get(f"{URL}/{hidden['id']}", headers=cashier_headers).status_code == 404
+    )
 
 
 def test_unknown_category_is_404(client, admin_headers):

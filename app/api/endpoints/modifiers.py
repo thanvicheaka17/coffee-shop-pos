@@ -24,7 +24,8 @@ Db = Annotated[Session, Depends(get_db)]
 Viewer = Annotated[User, Depends(require_permission(Permission.MODIFIERS_VIEW))]
 can_manage = [Depends(require_permission(Permission.MODIFIERS_MANAGE))]
 IsActive = Annotated[
-    bool | None, Query(description="Ignored without modifiers.manage: always active only")
+    bool | None,
+    Query(description="Ignored without modifiers.manage: always active only"),
 ]
 
 router = APIRouter(
@@ -69,7 +70,9 @@ def create_modifier_group(group: ModifierGroupCreate, db: Db):
 
 
 @router.put(
-    "/modifier-groups/{group_id}", response_model=ModifierGroupResponse, dependencies=can_manage
+    "/modifier-groups/{group_id}",
+    response_model=ModifierGroupResponse,
+    dependencies=can_manage,
 )
 def update_modifier_group(group_id: uuid.UUID, group: ModifierGroupUpdate, db: Db):
     return ModifierService(db).update_group(group_id, group)
@@ -86,7 +89,8 @@ def deactivate_modifier_group(group_id: uuid.UUID, db: Db) -> None:
 
 
 @router.get(
-    "/modifier-groups/{group_id}/modifiers", response_model=ApiResponse[Page[ModifierResponse]]
+    "/modifier-groups/{group_id}/modifiers",
+    response_model=ApiResponse[Page[ModifierResponse]],
 )
 def list_modifiers(
     group_id: uuid.UUID,
@@ -126,13 +130,17 @@ def create_modifier(group_id: uuid.UUID, modifier: ModifierCreate, db: Db):
     return ModifierService(db).create_modifier(group_id, modifier)
 
 
-@router.put("/modifiers/{modifier_id}", response_model=ModifierResponse, dependencies=can_manage)
+@router.put(
+    "/modifiers/{modifier_id}", response_model=ModifierResponse, dependencies=can_manage
+)
 def update_modifier(modifier_id: uuid.UUID, modifier: ModifierUpdate, db: Db):
     return ModifierService(db).update_modifier(modifier_id, modifier)
 
 
 @router.delete(
-    "/modifiers/{modifier_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=can_manage
+    "/modifiers/{modifier_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=can_manage,
 )
 def deactivate_modifier(modifier_id: uuid.UUID, db: Db) -> None:
     """Deactivate. The modifier and past orders are kept."""

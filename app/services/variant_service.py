@@ -56,21 +56,30 @@ class VariantService:
         self.get(variant_id).is_active = False
         self.db.commit()
 
-    def replace_prices(self, variant_id: uuid.UUID, data: PricesUpdate) -> list[ProductPrice]:
+    def replace_prices(
+        self, variant_id: uuid.UUID, data: PricesUpdate
+    ) -> list[ProductPrice]:
         """Replace the variant's prices. Those of the product and other variants stay."""
         variant = self.get(variant_id)
         self.products.lock(variant.product)
         self.db.expire(variant, ["prices"])
         self.products.replace_prices(
-            variant.prices, data.prices, product_id=variant.product_id, variant_id=variant.id
+            variant.prices,
+            data.prices,
+            product_id=variant.product_id,
+            variant_id=variant.id,
         )
         self.db.commit()
         self.db.expire(variant, ["prices"])
         return variant.prices
 
-    def validate_selection(self, product: Product, variant_id: uuid.UUID) -> ProductVariant:
+    def validate_selection(
+        self, product: Product, variant_id: uuid.UUID
+    ) -> ProductVariant:
         """Check the variant chosen for one order item. For use by order creation."""
         variant = self.repository.get(variant_id)
         if variant is None or variant.product_id != product.id or not variant.is_active:
-            raise bad_request("The selected variant is inactive or not available for this product")
+            raise bad_request(
+                "The selected variant is inactive or not available for this product"
+            )
         return variant

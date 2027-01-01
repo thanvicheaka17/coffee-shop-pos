@@ -32,10 +32,13 @@ class OrderFilters:
     customer_id: uuid.UUID | None = None
     date_from: Annotated[
         AwareDatetime | None,
-        Query(description="Created at or after, with time zone: 2026-01-31T00:00:00+07:00"),
+        Query(
+            description="Created at or after, with time zone: 2026-01-31T00:00:00+07:00"
+        ),
     ] = None
     date_to: Annotated[
-        AwareDatetime | None, Query(description="Created before this time, with time zone")
+        AwareDatetime | None,
+        Query(description="Created before this time, with time zone"),
     ] = None
 
 
@@ -148,13 +151,20 @@ class OrderCreate(BaseModel):
     ] = Decimal("0.00")
     notes: Text | None = None
     completed: Annotated[
-        bool, Field(description="true: the sale is finished at the counter, so skip the other steps")
+        bool,
+        Field(
+            description="true: the sale is finished at the counter, so skip the other steps"
+        ),
     ] = False
 
     @model_validator(mode="after")
     def validate_customer(self):
         if (self.customer_type == "existing") != (self.customer_id is not None):
-            raise ValueError("customer_id is required for an existing customer, and only then")
+            raise ValueError(
+                "customer_id is required for an existing customer, and only then"
+            )
         if (self.customer_type == "named") != (self.customer_name is not None):
-            raise ValueError("customer_name is required for a named customer, and only then")
+            raise ValueError(
+                "customer_name is required for a named customer, and only then"
+            )
         return self

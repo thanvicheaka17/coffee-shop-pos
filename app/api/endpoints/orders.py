@@ -37,10 +37,15 @@ router = APIRouter(prefix="/orders", tags=["Orders"])
 
 
 @router.get("", response_model=ApiResponse[Page[OrderListItem]], dependencies=can_view)
-def list_orders(pagination: PaginationParams, filters: Annotated[OrderFilters, Depends()], db: Db):
+def list_orders(
+    pagination: PaginationParams, filters: Annotated[OrderFilters, Depends()], db: Db
+):
     """Newest first. `query` searches the order number and customer name."""
     orders, total = OrderService(db).list(
-        filters, offset=pagination.offset, limit=pagination.page_size, query=pagination.query
+        filters,
+        offset=pagination.offset,
+        limit=pagination.page_size,
+        query=pagination.query,
     )
     return {
         "success": True,

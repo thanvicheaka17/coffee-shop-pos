@@ -15,9 +15,14 @@ if TYPE_CHECKING:
 
 class AuditLog(CreatedAtMixin, Base):
     __tablename__ = "audit_logs"
-    __table_args__ = (Index(None, "entity_type", "entity_id"), Index(None, "created_at"))
+    __table_args__ = (
+        Index(None, "entity_type", "entity_id"),
+        Index(None, "created_at"),
+    )
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     user_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), index=True
     )

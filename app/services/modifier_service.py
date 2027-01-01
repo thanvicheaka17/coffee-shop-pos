@@ -28,13 +28,20 @@ class ModifierService:
     # Groups
 
     def list_groups(
-        self, *, offset: int, limit: int, query: str | None = None, is_active: bool | None = None
+        self,
+        *,
+        offset: int,
+        limit: int,
+        query: str | None = None,
+        is_active: bool | None = None,
     ) -> tuple[list[ModifierGroup], int]:
         return self.repository.list_groups(
             offset=offset, limit=limit, query=query, is_active=is_active
         )
 
-    def get_group(self, group_id: uuid.UUID, *, active_only: bool = False) -> ModifierGroup:
+    def get_group(
+        self, group_id: uuid.UUID, *, active_only: bool = False
+    ) -> ModifierGroup:
         group = self.repository.get_group(group_id)
         if group is None or (active_only and not group.is_active):
             raise not_found("Modifier group not found")
@@ -46,14 +53,24 @@ class ModifierService:
         self.db.commit()
         return group
 
-    def update_group(self, group_id: uuid.UUID, data: ModifierGroupUpdate) -> ModifierGroup:
+    def update_group(
+        self, group_id: uuid.UUID, data: ModifierGroupUpdate
+    ) -> ModifierGroup:
         group = self.get_group(group_id)
         changes = data.model_dump(exclude_unset=True)
         # The rules cover several fields, so check the result of the change, not only its input.
-        rule_fields = ("selection_type", "min_selection", "max_selection", "is_required")
+        rule_fields = (
+            "selection_type",
+            "min_selection",
+            "max_selection",
+            "is_required",
+        )
         try:
             check_selection_rules(
-                **{field: changes.get(field, getattr(group, field)) for field in rule_fields}
+                **{
+                    field: changes.get(field, getattr(group, field))
+                    for field in rule_fields
+                }
             )
         except ValueError as exc:
             raise unprocessable(str(exc)) from exc
@@ -107,7 +124,9 @@ class ModifierService:
 
     # Products
 
-    def product_options(self, product: Product, *, active_only: bool) -> list[dict[str, Any]]:
+    def product_options(
+        self, product: Product, *, active_only: bool
+    ) -> list[dict[str, Any]]:
         fields = (
             "id",
             "name",
@@ -129,9 +148,13 @@ class ModifierService:
             if group.is_active or not active_only
         ]
 
-    def assign_groups(self, product: Product, group_ids: list[uuid.UUID]) -> list[dict[str, Any]]:
+    def assign_groups(
+        self, product: Product, group_ids: list[uuid.UUID]
+    ) -> list[dict[str, Any]]:
         self.products.lock(product)
-        current = {link.modifier_group_id: link for link in product.modifier_group_links}
+        current = {
+            link.modifier_group_id: link for link in product.modifier_group_links
+        }
         links = []
         for position, group_id in enumerate(group_ids):
             link = current.get(group_id)
@@ -167,7 +190,9 @@ class ModifierService:
             self._check_count(group, len(chosen))
             selected += sorted(chosen, key=lambda m: (m.name, m.id))
         if remaining:
-            raise bad_request("A selected modifier is inactive or not available for this product")
+            raise bad_request(
+                "A selected modifier is inactive or not available for this product"
+            )
         return selected
 
     @staticmethod

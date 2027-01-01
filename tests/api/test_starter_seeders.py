@@ -25,7 +25,9 @@ def test_starter_data_can_be_sold_and_is_created_once(db, client, make_user, hea
     assert [link.group.name for link in latte.modifier_group_links] == list(OPTIONS)
 
     auth = headers(make_user())
-    croissant = db.scalars(select(Product.id).where(Product.name == "Butter croissant")).one()
+    croissant = db.scalars(
+        select(Product.id).where(Product.name == "Butter croissant")
+    ).one()
     for currency in ("USD", "KHR"):
         response = client.post(
             "/api/orders",

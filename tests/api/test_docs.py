@@ -6,7 +6,9 @@ from fastapi.testclient import TestClient
 from app.core.config import get_settings
 
 
-@pytest.mark.parametrize(("app_env", "status"), [("development", 200), ("production", 404)])
+@pytest.mark.parametrize(
+    ("app_env", "status"), [("development", 200), ("production", 404)]
+)
 def test_docs_are_only_shown_in_development(monkeypatch, app_env, status):
     monkeypatch.setenv("APP_ENV", app_env)
     get_settings.cache_clear()

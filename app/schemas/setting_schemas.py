@@ -20,7 +20,9 @@ def _known_timezone(name: str) -> str:
     try:
         ZoneInfo(name)
     except (KeyError, ValueError, OSError) as exc:
-        raise ValueError("Unknown time zone. Use a name such as Asia/Phnom_Penh") from exc
+        raise ValueError(
+            "Unknown time zone. Use a name such as Asia/Phnom_Penh"
+        ) from exc
     return name
 
 
@@ -48,20 +50,28 @@ class ShopSettings(BaseModel):
         SupportedCurrencies, Field(description="Currencies new orders can use")
     ] = ["USD", "KHR"]
     currency_display: Annotated[
-        Literal["symbol", "code"], Field(description="Show amounts with a symbol or USD/KHR")
+        Literal["symbol", "code"],
+        Field(description="Show amounts with a symbol or USD/KHR"),
     ] = "symbol"
     khr_rate: Annotated[
         KhrRate, Field(description="Riel for 1 USD. Used to work out KHR prices")
     ] = 4000
     khr_rounding_rule: Annotated[
-        KhrRoundingRule, Field(description="Rounding of the final total of new KHR orders")
+        KhrRoundingRule,
+        Field(description="Rounding of the final total of new KHR orders"),
     ] = "none"
     product_options: Annotated[
         bool, Field(description="Sell sizes (variants) and extras (modifiers)")
     ] = True
-    receipt_paper_size: Annotated[PaperSize, Field(description="Receipt paper width")] = "80mm"
-    order_prefix: Annotated[OrderPrefix, Field(description="Start of new order numbers")] = "ORD"
-    timezone: Annotated[TimeZone, Field(description="Time zone of the shop")] = "Asia/Phnom_Penh"
+    receipt_paper_size: Annotated[
+        PaperSize, Field(description="Receipt paper width")
+    ] = "80mm"
+    order_prefix: Annotated[
+        OrderPrefix, Field(description="Start of new order numbers")
+    ] = "ORD"
+    timezone: Annotated[TimeZone, Field(description="Time zone of the shop")] = (
+        "Asia/Phnom_Penh"
+    )
 
 
 class SettingsUpdate(BaseModel):

@@ -67,7 +67,9 @@ def make_order(db, cashier, product):
                     quantity=2,
                     subtotal=unit * 2,
                     sort_order=0,
-                    modifiers=[OrderItemModifier(modifier_name="Oat", additional_price=extra)],
+                    modifiers=[
+                        OrderItemModifier(modifier_name="Oat", additional_price=extra)
+                    ],
                 ),
                 OrderItem(
                     product_id=product.id,
@@ -90,7 +92,9 @@ def make_order(db, cashier, product):
 @pytest.fixture
 def get_receipt(client, cashier_headers):
     def _get_receipt(order):
-        response = client.get(f"/api/orders/{order.id}/receipt", headers=cashier_headers)
+        response = client.get(
+            f"/api/orders/{order.id}/receipt", headers=cashier_headers
+        )
         assert response.status_code == 200, response.text
         return response.json()
 
@@ -100,7 +104,10 @@ def get_receipt(client, cashier_headers):
 @pytest.mark.parametrize(
     ("amounts", "expected"),
     [
-        (("USD", "3.75", "0.50", "1.25"), ("3.75", "0.50", "7.50", "11.25", "1.25", "10.00")),
+        (
+            ("USD", "3.75", "0.50", "1.25"),
+            ("3.75", "0.50", "7.50", "11.25", "1.25", "10.00"),
+        ),
         (
             ("KHR", "15000", "2000", "5000"),
             ("15000.00", "2000.00", "30000.00", "45000.00", "5000.00", "40000.00"),
@@ -160,7 +167,9 @@ def test_receipt_works_without_saved_settings(make_order, get_receipt):
     assert body["paper_size"] == "80mm"
 
 
-def test_unusable_settings_do_not_block_the_receipt(set_settings, make_order, get_receipt):
+def test_unusable_settings_do_not_block_the_receipt(
+    set_settings, make_order, get_receipt
+):
     set_settings(shop_name="Kafe", shop_phone=12345678, receipt_paper_size="A4")
     body = get_receipt(make_order())
     assert body["shop"] == {"name": "Kafe", "address": None, "phone": None}
@@ -174,7 +183,10 @@ def test_receipt_keeps_the_original_names_and_prices(
     db.add(variant)
     db.flush()
     price = ProductPrice(
-        product_id=product.id, variant_id=variant.id, currency="USD", price=Decimal("3.25")
+        product_id=product.id,
+        variant_id=variant.id,
+        currency="USD",
+        price=Decimal("3.25"),
     )
     db.add(price)
     db.commit()
@@ -210,5 +222,9 @@ def test_access(client, db, make_order, make_user, headers):
     db.add(Role(name="Viewer", slug="viewer", permissions=["orders.view"]))
     db.commit()
     assert client.get(url).status_code == 401
-    assert client.get(url, headers=headers(make_user("vi", "viewer"))).status_code == 403
-    assert client.get(url, headers=headers(make_user("boss", "admin"))).status_code == 200
+    assert (
+        client.get(url, headers=headers(make_user("vi", "viewer"))).status_code == 403
+    )
+    assert (
+        client.get(url, headers=headers(make_user("boss", "admin"))).status_code == 200
+    )

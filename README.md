@@ -25,7 +25,6 @@ Then fill it in:
 | `DEFAULT_ADMIN_EMAIL` | The first admin signs in with this as the username |
 | `DEFAULT_ADMIN_PASSWORD` | Password of the first admin |
 | `SECRET_KEY` | Generate one with `openssl rand -hex 32` |
-| `SESSION_SECRET` | Generate another one with `openssl rand -hex 32` |
 
 Keep the other values as they are. Never share or commit `.env`.
 

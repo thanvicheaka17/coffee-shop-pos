@@ -37,18 +37,23 @@ order_number_seq = Sequence("order_number_seq", metadata=Base.metadata)
 class Order(TimestampMixin, Base):
     __tablename__ = "orders"
     __table_args__ = (
-        CheckConstraint("order_type IN ('dine_in', 'takeaway')", name="order_type_valid"),
+        CheckConstraint(
+            "order_type IN ('dine_in', 'takeaway')", name="order_type_valid"
+        ),
         CheckConstraint("currency IN ('USD', 'KHR')", name="currency_valid"),
         CheckConstraint(f"status IN {ORDER_STATUSES_SQL}", name="status_valid"),
         CheckConstraint("subtotal >= 0", name="subtotal_non_negative"),
         CheckConstraint(
-            "discount_amount >= 0 AND discount_amount <= subtotal", name="discount_amount_valid"
+            "discount_amount >= 0 AND discount_amount <= subtotal",
+            name="discount_amount_valid",
         ),
         CheckConstraint("total_amount >= 0", name="total_amount_non_negative"),
         Index(None, "created_at"),
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     order_number: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
     # Not in the section 3.11 table: supports the Idempotency-Key rule of Task 11.
     idempotency_key: Mapped[str | None] = mapped_column(String(255), unique=True)
@@ -69,7 +74,11 @@ class Order(TimestampMixin, Base):
     )
     total_amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
     status: Mapped[str] = mapped_column(
-        String(30), default="pending", server_default="pending", index=True, nullable=False
+        String(30),
+        default="pending",
+        server_default="pending",
+        index=True,
+        nullable=False,
     )
     notes: Mapped[str | None] = mapped_column(Text)
 
@@ -99,7 +108,9 @@ class OrderItem(CreatedAtMixin, Base):
         CheckConstraint("subtotal >= 0", name="subtotal_non_negative"),
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     order_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("orders.id", ondelete="RESTRICT"), index=True, nullable=False
     )
@@ -113,7 +124,9 @@ class OrderItem(CreatedAtMixin, Base):
     unit_price: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
     quantity: Mapped[int] = mapped_column(Integer, nullable=False)
     # Position in the order, so receipts list items as they were entered.
-    sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    sort_order: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0", nullable=False
+    )
     subtotal: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
     notes: Mapped[str | None] = mapped_column(Text)
 
@@ -139,7 +152,9 @@ class OrderItemModifier(Base):
         CheckConstraint("additional_price >= 0", name="additional_price_non_negative"),
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     order_item_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("order_items.id", ondelete="RESTRICT"), index=True, nullable=False
     )
@@ -160,7 +175,9 @@ class OrderStatusHistory(CreatedAtMixin, Base):
         CheckConstraint(f"new_status IN {ORDER_STATUSES_SQL}", name="new_status_valid"),
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
     order_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("orders.id", ondelete="RESTRICT"), index=True, nullable=False
     )

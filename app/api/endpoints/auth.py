@@ -23,7 +23,9 @@ router = APIRouter(prefix="/auth", tags=["Authorization"])
 
 
 @router.post("/login")
-def login(request: LoginRequest, db: Annotated[Session, Depends(get_db)]) -> TokenResponse:
+def login(
+    request: LoginRequest, db: Annotated[Session, Depends(get_db)]
+) -> TokenResponse:
     tokens = AuthService(db).login(request.username, request.password)
     return TokenResponse(message="Login successful", **tokens._asdict())
 

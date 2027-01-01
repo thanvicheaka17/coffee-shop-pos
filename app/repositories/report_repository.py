@@ -19,12 +19,19 @@ class ReportRepository:
         self.db = db
 
     def count(self, start: datetime, end: datetime) -> int:
-        return self.db.scalar(select(func.count(Order.id)).where(*_between(start, end))) or 0
+        return (
+            self.db.scalar(select(func.count(Order.id)).where(*_between(start, end)))
+            or 0
+        )
 
-    def by_status_and_currency(self, start: datetime, end: datetime) -> Sequence[Row[Any]]:
+    def by_status_and_currency(
+        self, start: datetime, end: datetime
+    ) -> Sequence[Row[Any]]:
         """Rows of status, currency, number of orders and their total."""
         return self.db.execute(
-            select(Order.status, Order.currency, func.count(), func.sum(Order.total_amount))
+            select(
+                Order.status, Order.currency, func.count(), func.sum(Order.total_amount)
+            )
             .where(*_between(start, end))
             .group_by(Order.status, Order.currency)
         ).all()
@@ -55,7 +62,9 @@ class ReportRepository:
         self, start: datetime, end: datetime, interval: str, timezone: str
     ) -> Sequence[Row[Any]]:
         """Rows of local start time and number of orders, also cancelled ones."""
-        bucket = func.date_trunc(interval, func.timezone(timezone, Order.created_at)).label("bucket")
+        bucket = func.date_trunc(
+            interval, func.timezone(timezone, Order.created_at)
+        ).label("bucket")
         return self.db.execute(
             select(bucket, func.count()).where(*_between(start, end)).group_by("bucket")
         ).all()
@@ -64,7 +73,9 @@ class ReportRepository:
         self, start: datetime, end: datetime, interval: str, timezone: str
     ) -> Sequence[Row[Any]]:
         """Rows of local start time and number of items sold."""
-        bucket = func.date_trunc(interval, func.timezone(timezone, Order.created_at)).label("bucket")
+        bucket = func.date_trunc(
+            interval, func.timezone(timezone, Order.created_at)
+        ).label("bucket")
         return self.db.execute(
             select(bucket, func.sum(OrderItem.quantity))
             .join(Order, Order.id == OrderItem.order_id)
@@ -72,7 +83,9 @@ class ReportRepository:
             .group_by("bucket")
         ).all()
 
-    def top_products(self, start: datetime, end: datetime, limit: int) -> Sequence[Row[Any]]:
+    def top_products(
+        self, start: datetime, end: datetime, limit: int
+    ) -> Sequence[Row[Any]]:
         """The products sold most often: product and quantity."""
         quantity = func.sum(OrderItem.quantity)
         return self.db.execute(
@@ -85,12 +98,16 @@ class ReportRepository:
             .limit(limit)
         ).all()
 
-    def item_values(self, start: datetime, end: datetime, product_ids: list) -> Sequence[Row[Any]]:
+    def item_values(
+        self, start: datetime, end: datetime, product_ids: list
+    ) -> Sequence[Row[Any]]:
         """Rows of product id, currency and item value."""
         return self.db.execute(
             select(OrderItem.product_id, Order.currency, func.sum(OrderItem.subtotal))
             .join(Order, Order.id == OrderItem.order_id)
-            .where(*_between(start, end), IS_SALE, OrderItem.product_id.in_(product_ids))
+            .where(
+                *_between(start, end), IS_SALE, OrderItem.product_id.in_(product_ids)
+            )
             .group_by(OrderItem.product_id, Order.currency)
         ).all()
 

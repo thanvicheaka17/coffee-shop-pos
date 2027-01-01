@@ -99,16 +99,25 @@ class ReportService:
         ):
             points[moment]["order_count"][currency] = count
             points[moment]["sales_value"][currency] = value
-        for moment, count in self.repository.orders_over_time(start, end, interval, timezone):
+        for moment, count in self.repository.orders_over_time(
+            start, end, interval, timezone
+        ):
             points[moment]["all_orders"] = count
-        for moment, quantity in self.repository.items_over_time(start, end, interval, timezone):
+        for moment, quantity in self.repository.items_over_time(
+            start, end, interval, timezone
+        ):
             points[moment]["items_sold"] = quantity
         return list(points.values())
 
     def _top_products(self, start: datetime, end: datetime) -> list[dict[str, Any]]:
         rows = self.repository.top_products(start, end, TOP_PRODUCTS)
-        values = {product.id: dict.fromkeys(CURRENCIES, Decimal("0.00")) for product, _ in rows}
-        for product_id, currency, value in self.repository.item_values(start, end, list(values)):
+        values = {
+            product.id: dict.fromkeys(CURRENCIES, Decimal("0.00"))
+            for product, _ in rows
+        }
+        for product_id, currency, value in self.repository.item_values(
+            start, end, list(values)
+        ):
             values[product_id][currency] = value
         return [
             {
@@ -164,4 +173,6 @@ def _moments(first: date, last: date, interval: str) -> list[datetime]:
         first -= timedelta(days=first.weekday())
         step = 7
     count = (last - first).days // step + 1
-    return [datetime.combine(first + timedelta(days=step * n), time()) for n in range(count)]
+    return [
+        datetime.combine(first + timedelta(days=step * n), time()) for n in range(count)
+    ]

@@ -38,7 +38,9 @@ class ReceiptOrder(BaseModel):
 
     order_number: str
     created_at: datetime
-    status: Annotated[str, Field(description="Order status, for example to mark a cancelled order")]
+    status: Annotated[
+        str, Field(description="Order status, for example to mark a cancelled order")
+    ]
     customer_name: str
     order_type: str
     currency: str

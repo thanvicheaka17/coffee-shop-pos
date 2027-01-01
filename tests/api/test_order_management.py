@@ -71,14 +71,20 @@ def numbers(client, cashier_headers):
 # Listing
 
 
-def test_list_is_newest_first_and_paginated(client, make_order, cashier, cashier_headers):
+def test_list_is_newest_first_and_paginated(
+    client, make_order, cashier, cashier_headers
+):
     for day in (2, 3, 1):
         make_order(f"ORD-{day}", created_at=datetime(2026, 1, day, tzinfo=UTC))
 
     def get(**params):
         return client.get(URL, params=params, headers=cashier_headers).json()["data"]
 
-    assert [order["order_number"] for order in get()["items"]] == ["ORD-3", "ORD-2", "ORD-1"]
+    assert [order["order_number"] for order in get()["items"]] == [
+        "ORD-3",
+        "ORD-2",
+        "ORD-1",
+    ]
     page = get(page=2, page_size=2)
     assert (page["total"], page["page"], page["page_size"]) == (3, 2, 2)
     order = page["items"][0]
@@ -141,7 +147,9 @@ def test_invalid_filters_are_rejected(client, cashier_headers, params):
 # Details
 
 
-def test_details_show_snapshots_and_history(client, db, make_order, cashier, cashier_headers):
+def test_details_show_snapshots_and_history(
+    client, db, make_order, cashier, cashier_headers
+):
     product = Product(name="Latte", category=Category(name="Hot", slug="hot"))
     db.add(product)
     db.commit()
@@ -155,11 +163,15 @@ def test_details_show_snapshots_and_history(client, db, make_order, cashier, cas
                 quantity=1,
                 subtotal=Decimal("2.50"),
                 sort_order=position,
-                modifiers=[OrderItemModifier(modifier_name="Oat", additional_price=Decimal(0))],
+                modifiers=[
+                    OrderItemModifier(modifier_name="Oat", additional_price=Decimal(0))
+                ],
             )
             for position, name in ((1, "Second"), (0, "First"))
         ],
-        status_history=[OrderStatusHistory(new_status="pending", changed_by=cashier.id)],
+        status_history=[
+            OrderStatusHistory(new_status="pending", changed_by=cashier.id)
+        ],
     )
     product.name = "Renamed"
     db.commit()
@@ -194,7 +206,9 @@ def _change(client, headers, order, status, **data):
 def test_normal_workflow_is_recorded(client, make_order, cashier, cashier_headers):
     order = make_order()
     for status in ("preparing", "ready", "completed"):
-        response = _change(client, cashier_headers, order, status, notes=f"now {status}")
+        response = _change(
+            client, cashier_headers, order, status, notes=f"now {status}"
+        )
         assert (response.status_code, response.json()["status"]) == (200, status)
     history = response.json()["status_history"]
     assert {(h["old_status"], h["new_status"], h["notes"]) for h in history} == {
@@ -216,7 +230,9 @@ ALLOWED = {
 
 
 @pytest.mark.parametrize("new", ["preparing", "ready", "completed", "cancelled"])
-@pytest.mark.parametrize("old", ["pending", "preparing", "ready", "completed", "cancelled"])
+@pytest.mark.parametrize(
+    "old", ["pending", "preparing", "ready", "completed", "cancelled"]
+)
 def test_every_transition(client, db, make_order, admin_headers, old, new):
     order = make_order(status=old)
     response = _change(client, admin_headers, order, new)
@@ -228,12 +244,19 @@ def test_every_transition(client, db, make_order, admin_headers, old, new):
         assert (response.status_code, order.status, changes) == (409, old, 0)
 
 
-def test_cancel_keeps_the_order_and_reason(client, make_order, numbers, admin, admin_headers):
+def test_cancel_keeps_the_order_and_reason(
+    client, make_order, numbers, admin, admin_headers
+):
     order = make_order()
-    body = _change(client, admin_headers, order, "cancelled", reason=" Wrong drink ").json()
+    body = _change(
+        client, admin_headers, order, "cancelled", reason=" Wrong drink "
+    ).json()
     assert (body["status"], body["total_amount"]) == ("cancelled", "5.00")
     (change,) = body["status_history"]
-    assert (change["notes"], change["changed_by"]["id"]) == ("Wrong drink", str(admin.id))
+    assert (change["notes"], change["changed_by"]["id"]) == (
+        "Wrong drink",
+        str(admin.id),
+    )
     assert numbers(status="cancelled") == ["ORD-1"]
 
 
@@ -247,10 +270,14 @@ def test_cancel_needs_a_reason(client, db, make_order, admin_headers, body):
 
 
 @pytest.mark.parametrize("status", ["cancelled", "pending", "paid", None])
-def test_status_endpoint_rejects_other_values(client, make_order, admin_headers, status):
+def test_status_endpoint_rejects_other_values(
+    client, make_order, admin_headers, status
+):
     """Cancelling this way would skip the reason and the orders.cancel permission."""
     response = client.patch(
-        f"{URL}/{make_order().id}/status", json={"status": status}, headers=admin_headers
+        f"{URL}/{make_order().id}/status",
+        json={"status": status},
+        headers=admin_headers,
     )
     assert response.status_code == 422
 
@@ -281,7 +308,9 @@ def test_access(client, db, make_order, make_user, headers, cashier_headers):
         ("POST", f"{url}/cancel", {"reason": "A"}, 403),
     ):
         assert client.request(method, path, json=data).status_code == 401
-        assert client.request(method, path, json=data, headers=creator).status_code == 403
+        assert (
+            client.request(method, path, json=data, headers=creator).status_code == 403
+        )
         response = client.request(method, path, json=data, headers=cashier_headers)
         assert response.status_code == cashier_status
     assert client.delete(url, headers=cashier_headers).status_code == 405

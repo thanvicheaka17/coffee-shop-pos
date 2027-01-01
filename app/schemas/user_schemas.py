@@ -69,6 +69,8 @@ class UserResponse(BaseModel):
     email: str | None
     role: UserRoleResponse
     is_active: bool
-    is_owner: Annotated[bool, Field(description="The default admin. Only they can edit it")]
+    is_owner: Annotated[
+        bool, Field(description="The default admin. Only they can edit it")
+    ]
     created_at: datetime
     updated_at: datetime

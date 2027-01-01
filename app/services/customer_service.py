@@ -26,7 +26,9 @@ class CustomerService:
         self.get(customer_id)
         return self.repository.list_orders(customer_id, offset=offset, limit=limit)
 
-    def list(self, *, offset: int, limit: int, query: str | None) -> tuple[list[Customer], int]:
+    def list(
+        self, *, offset: int, limit: int, query: str | None
+    ) -> tuple[list[Customer], int]:
         return self.repository.list(offset=offset, limit=limit, query=query)
 
     def create(self, data: CustomerCreate) -> Customer:

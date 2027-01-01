@@ -22,7 +22,9 @@ def get(client, make_user, headers):
 @pytest.fixture
 def product(db):
     category = Category(name="Coffee", slug="coffee")
-    products = {name: Product(name=name, category=category) for name in ("Latte", "Mocha")}
+    products = {
+        name: Product(name=name, category=category) for name in ("Latte", "Mocha")
+    }
     db.add_all(products.values())
     db.commit()
     return products
@@ -30,7 +32,9 @@ def product(db):
 
 @pytest.fixture
 def sell(db, cashier, product):
-    def _sell(when, total, *, currency="USD", status="completed", name="Latte", quantity=1):
+    def _sell(
+        when, total, *, currency="USD", status="completed", name="Latte", quantity=1
+    ):
         number = f"T-{db.query(Order).count()}"
         amount = Decimal(total)
         order = Order(
@@ -75,7 +79,11 @@ def test_totals_are_kept_apart_and_leave_out_cancelled(get, sell):
     }  # fmt: skip
     assert body["items_sold"] == 6
     assert (body["previous_order_count"], body["previous_items_sold"]) == (1, 1)
-    assert [(p["all_orders"], p["items_sold"]) for p in body["points"]] == [(2, 5), (1, 1), (1, 0)]
+    assert [(p["all_orders"], p["items_sold"]) for p in body["points"]] == [
+        (2, 5),
+        (1, 1),
+        (1, 0),
+    ]
     usd, khr = body["currencies"]
     assert usd == {
         "currency": "USD",
@@ -85,13 +93,20 @@ def test_totals_are_kept_apart_and_leave_out_cancelled(get, sell):
         "previous_order_count": 1,
         "cancelled_value": "99.00",
     }
-    assert (khr["currency"], khr["sales_value"], khr["order_count"]) == ("KHR", "8000.00", 1)
+    assert (khr["currency"], khr["sales_value"], khr["order_count"]) == (
+        "KHR",
+        "8000.00",
+        1,
+    )
     assert [(point["start"], point["sales_value"]) for point in body["points"]] == [
         ("2026-03-01T00:00:00", {"USD": "7.50", "KHR": "0.00"}),
         ("2026-03-02T00:00:00", {"USD": "0.00", "KHR": "8000.00"}),
         ("2026-03-03T00:00:00", {"USD": "0.00", "KHR": "0.00"}),
     ]
-    top = [(item["name"], item["quantity"], item["item_value"]) for item in body["top_products"]]
+    top = [
+        (item["name"], item["quantity"], item["item_value"])
+        for item in body["top_products"]
+    ]
     assert top == [
         ("Latte", 3, {"USD": "5.00", "KHR": "8000.00"}),
         ("Mocha", 3, {"USD": "2.50", "KHR": "0.00"}),
@@ -108,7 +123,9 @@ def test_totals_are_kept_apart_and_leave_out_cancelled(get, sell):
         ("2025-11-15", "2026-06-02", "month", 8),
     ],
 )
-def test_every_order_has_its_place_in_the_chart(get, sell, first, last, interval, count):
+def test_every_order_has_its_place_in_the_chart(
+    get, sell, first, last, interval, count
+):
     sell(f"{first}T00:00:00+07:00", "1.00")
     sell(f"{last}T23:59:59+07:00", "2.00")
     body = get(date_from=first, date_to=last).json()
@@ -135,7 +152,9 @@ def test_needs_permission(client, cashier, headers):
 
 
 def test_days_and_hours_follow_the_requested_time_zone(get, sell):
-    sell("2026-03-01T02:30:00+00:00", "5.00")  # 9:30 in Phnom Penh, 21:30 the day before in New York
+    sell(
+        "2026-03-01T02:30:00+00:00", "5.00"
+    )  # 9:30 in Phnom Penh, 21:30 the day before in New York
 
     def sales(**params):
         points = get(**params).json()["points"]
@@ -149,7 +168,9 @@ def test_days_and_hours_follow_the_requested_time_zone(get, sell):
     assert get(timezone="Nowhere").status_code == 422
 
 
-def test_a_running_day_is_compared_with_the_same_part_of_the_day_before(get, sell, monkeypatch):
+def test_a_running_day_is_compared_with_the_same_part_of_the_day_before(
+    get, sell, monkeypatch
+):
     class Noon(datetime):
         @classmethod
         def now(cls, tz=None):

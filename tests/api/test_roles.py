@@ -14,7 +14,9 @@ def create_role(client, headers, slug="barista", permissions=("orders.view",)):
 
 
 def test_create_and_list(client, admin_headers):
-    response = create_role(client, admin_headers, permissions=["orders.view", "orders.view"])
+    response = create_role(
+        client, admin_headers, permissions=["orders.view", "orders.view"]
+    )
     assert response.status_code == 201
     assert response.json()["permissions"] == ["orders.view"]
     assert response.json()["is_system"] is False
@@ -36,7 +38,9 @@ def test_unknown_permission_is_rejected(client, admin_headers, role_id):
     assert client.put(url, json=data, headers=admin_headers).status_code == 422
 
 
-def test_update_applies_to_staff_at_once(client, admin_headers, role_id, make_user, headers):
+def test_update_applies_to_staff_at_once(
+    client, admin_headers, role_id, make_user, headers
+):
     cashier = headers(make_user())
     data = {"name": "Till", "permissions": ["reports.view"]}
     url = f"/api/roles/{role_id('cashier')}"
@@ -55,10 +59,14 @@ def test_admin_role_is_locked_and_unknown_role_is_404(client, admin_headers, rol
     assert client.put(unknown_url, json=data, headers=admin_headers).status_code == 404
 
 
-def test_manager_cannot_gain_more_access(client, admin_headers, role_id, make_user, headers):
+def test_manager_cannot_gain_more_access(
+    client, admin_headers, role_id, make_user, headers
+):
     managed = ["users.manage", "roles.manage", "orders.view"]
     manager_role = create_role(client, admin_headers, "manager", managed).json()["id"]
-    helper_role = create_role(client, admin_headers, "helper", ["orders.view"]).json()["id"]
+    helper_role = create_role(client, admin_headers, "helper", ["orders.view"]).json()[
+        "id"
+    ]
     boss = make_user("other-admin", "admin")
     manager = headers(make_user("manager", "manager"))
 
@@ -91,7 +99,10 @@ def test_delete(client, db, admin_headers, role_id, make_user, headers):
     unused = create_role(client, admin_headers, "unused").json()["id"]
     assert delete(unused) == 204
     db.rollback()  # Drops anything the endpoint forgot to commit.
-    slugs = [r["slug"] for r in client.get("/api/roles", headers=admin_headers).json()["items"]]
+    slugs = [
+        r["slug"]
+        for r in client.get("/api/roles", headers=admin_headers).json()["items"]
+    ]
     assert slugs == ["admin", "cashier"]
     assert delete(unused) == 404
 
@@ -103,6 +114,8 @@ def test_delete(client, db, admin_headers, role_id, make_user, headers):
 
     create_role(client, admin_headers, "manager", ["roles.manage"])
     manager = headers(make_user("manager", "manager"))
-    stronger = create_role(client, admin_headers, "stronger", ["reports.view"]).json()["id"]
+    stronger = create_role(client, admin_headers, "stronger", ["reports.view"]).json()[
+        "id"
+    ]
     assert delete(stronger, manager) == 403
     assert delete(stronger, headers(make_user())) == 403

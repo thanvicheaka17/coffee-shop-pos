@@ -32,7 +32,8 @@ def engine():
     admin = create_engine(_dev_url, isolation_level="AUTOCOMMIT")
     with admin.connect() as connection:
         exists = connection.scalar(
-            text("SELECT 1 FROM pg_database WHERE datname = :name"), {"name": _test_url.database}
+            text("SELECT 1 FROM pg_database WHERE datname = :name"),
+            {"name": _test_url.database},
         )
         if not exists:
             connection.execute(text(f'CREATE DATABASE "{_test_url.database}"'))
@@ -77,7 +78,9 @@ def make_user(db):
     from app.core.security import hash_password
     from app.models import Role, User
 
-    def _make_user(username: str = "dara", role: str = "cashier", *, is_active: bool = True):
+    def _make_user(
+        username: str = "dara", role: str = "cashier", *, is_active: bool = True
+    ):
         user = User(
             role=db.scalars(select(Role).where(Role.slug == role)).one(),
             name=username.title(),
@@ -99,7 +102,9 @@ def make_token(db):
 
     def _make_token(user, expires_delta: timedelta | None = None) -> str:
         session = RefreshToken(
-            user=user, jti=uuid.uuid4(), expires_at=datetime.now(UTC) + timedelta(days=1)
+            user=user,
+            jti=uuid.uuid4(),
+            expires_at=datetime.now(UTC) + timedelta(days=1),
         )
         db.add(session)
         db.commit()
@@ -111,7 +116,9 @@ def make_token(db):
 @pytest.fixture
 def login(client):
     def _login(username: str = "dara", password: str = PASSWORD):
-        return client.post("/api/auth/login", json={"username": username, "password": password})
+        return client.post(
+            "/api/auth/login", json={"username": username, "password": password}
+        )
 
     return _login
 

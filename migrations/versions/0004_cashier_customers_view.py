@@ -26,4 +26,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.execute("UPDATE roles SET permissions = permissions - 'customers.view' WHERE slug = 'cashier'")
+    op.execute(
+        "UPDATE roles SET permissions = permissions - 'customers.view' WHERE slug = 'cashier'"
+    )

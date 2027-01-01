@@ -75,9 +75,15 @@ def toppings(db, latte):
     group = ModifierGroup(name="Toppings", selection_type="multiple", max_selection=2)
     group.modifiers = [
         Modifier(
-            name=name, additional_price_usd=Decimal(usd), additional_price_khr=Decimal(khr)
+            name=name,
+            additional_price_usd=Decimal(usd),
+            additional_price_khr=Decimal(khr),
         )
-        for name, usd, khr in (("Oat", "0.50", 2000), ("Pearl", "0.35", 1500), ("Shot", 1, 4000))
+        for name, usd, khr in (
+            ("Oat", "0.50", 2000),
+            ("Pearl", "0.35", 1500),
+            ("Shot", 1, 4000),
+        )
     ]
     db.add(ProductModifierGroup(product_id=latte.id, group=group))
     db.commit()
@@ -89,7 +95,11 @@ def post(client, latte, cashier_headers):
     """Send an order for one latte, changed by the given fields."""
 
     def _post(key=None, **data):
-        body = {"order_type": "takeaway", "currency": "USD", "items": [_item(latte)]} | data
+        body = {
+            "order_type": "takeaway",
+            "currency": "USD",
+            "items": [_item(latte)],
+        } | data
         extra = {"Idempotency-Key": key} if key else {}
         return client.post(URL, json=body, headers=cashier_headers | extra)
 
@@ -98,7 +108,8 @@ def post(client, latte, cashier_headers):
 
 def _item(product, quantity=1, **data):
     return {"product_id": str(product.id), "quantity": quantity} | {
-        key: str(value) if isinstance(value, uuid.UUID) else value for key, value in data.items()
+        key: str(value) if isinstance(value, uuid.UUID) else value
+        for key, value in data.items()
     }
 
 
@@ -115,7 +126,11 @@ def test_simple_order(db, post, latte, cashier):
     assert -5 <= int(body["order_number"].removeprefix("ORD-")) - time.time() < 300
     assert (body["customer_id"], body["customer_name"]) == (None, "Walk-in")
     assert body["cashier"] == {"id": str(cashier.id), "name": "Dara"}
-    assert (body["order_type"], body["currency"], body["status"]) == ("takeaway", "USD", "pending")
+    assert (body["order_type"], body["currency"], body["status"]) == (
+        "takeaway",
+        "USD",
+        "pending",
+    )
     totals = (body["subtotal"], body["discount_amount"], body["total_amount"])
     assert [Decimal(total) for total in totals] == [Decimal("2.50"), 0, Decimal("2.50")]
     assert _count(db, Customer) == 0
@@ -125,7 +140,9 @@ def test_simple_order(db, post, latte, cashier):
     assert (str(history.order_id), history.changed_by) == (body["id"], cashier.id)
 
 
-def test_checkout_creates_a_completed_order(client, db, post, cashier, make_user, headers):
+def test_checkout_creates_a_completed_order(
+    client, db, post, cashier, make_user, headers
+):
     order = post(key="checkout", completed=True).json()
     assert order["status"] == "completed"
     history = db.scalars(select(OrderStatusHistory)).one()
@@ -135,7 +152,9 @@ def test_checkout_creates_a_completed_order(client, db, post, cashier, make_user
     assert post(key="checkout", completed=True).json()["id"] == order["id"]
     admin = headers(make_user("boss", "admin"))
     url = f"{URL}/{order['id']}/cancel"
-    assert client.post(url, json={"reason": "Mistake"}, headers=admin).status_code == 409
+    assert (
+        client.post(url, json={"reason": "Mistake"}, headers=admin).status_code == 409
+    )
 
 
 @pytest.mark.parametrize(
@@ -157,7 +176,11 @@ def test_totals_with_variant_and_modifiers(
         _item(latte, 5),
     ]
     response = post(
-        currency=currency, items=items, discount_amount=discount, order_type="dine_in", notes="A4"
+        currency=currency,
+        items=items,
+        discount_amount=discount,
+        order_type="dine_in",
+        notes="A4",
     )
     assert response.status_code == 201
     body = response.json()
@@ -170,10 +193,16 @@ def test_totals_with_variant_and_modifiers(
         body["subtotal"],
         body["total_amount"],
     ]
-    assert [Decimal(amount) for amount in amounts] == [Decimal(amount) for amount in expected]
+    assert [Decimal(amount) for amount in amounts] == [
+        Decimal(amount) for amount in expected
+    ]
     assert (first["product_name"], first["variant_name"]) == ("Latte", "Large")
     assert [m["modifier_name"] for m in first["modifiers"]] == ["Oat", "Pearl"]
-    assert (first["notes"], second["variant_name"], second["modifiers"]) == ("Less ice", None, [])
+    assert (first["notes"], second["variant_name"], second["modifiers"]) == (
+        "Less ice",
+        None,
+        [],
+    )
     assert (body["order_type"], body["notes"]) == ("dine_in", "A4")
     assert (_count(db, OrderItem), _count(db, OrderItemModifier)) == (2, 2)
 
@@ -185,8 +214,13 @@ def test_customers(db, post):
     named = post(customer_type="named", customer_name=" Bopha ").json()
     assert (named["customer_id"], named["customer_name"]) == (None, "Bopha")
     existing = post(customer_type="existing", customer_id=str(customer.id)).json()
-    assert (existing["customer_id"], existing["customer_name"]) == (str(customer.id), "Sok")
-    assert post(customer_type="existing", customer_id=str(uuid.uuid4())).status_code == 400
+    assert (existing["customer_id"], existing["customer_name"]) == (
+        str(customer.id),
+        "Sok",
+    )
+    assert (
+        post(customer_type="existing", customer_id=str(uuid.uuid4())).status_code == 400
+    )
     assert _count(db, Customer) == 1
 
 
@@ -239,7 +273,10 @@ def test_too_large_total_is_rejected(db, post, latte, set_price):
 
 
 def test_unavailable_products_are_rejected(db, post, latte):
-    assert post(items=[_item(latte) | {"product_id": str(uuid.uuid4())}]).status_code == 400
+    assert (
+        post(items=[_item(latte) | {"product_id": str(uuid.uuid4())}]).status_code
+        == 400
+    )
     latte.category.is_active = False
     db.commit()
     assert post().status_code == 400
@@ -311,7 +348,9 @@ def test_retry_returns_the_first_order(db, post, latte):
     assert _count(db, Order) == 1
 
 
-def test_key_cannot_be_reused_for_another_order(client, db, post, latte, make_user, headers):
+def test_key_cannot_be_reused_for_another_order(
+    client, db, post, latte, make_user, headers
+):
     assert post(key="abc").status_code == 201
     assert post(key="abc", order_type="dine_in").status_code == 409
     body = {"order_type": "takeaway", "currency": "USD", "items": [_item(latte)]}
@@ -370,7 +409,9 @@ def test_access(client, latte, make_user, headers, db):
     assert client.post(URL, json=body, headers=admin).status_code == 201
 
 
-def test_required_modifiers_are_not_asked_for_with_options_off(db, post, latte, toppings):
+def test_required_modifiers_are_not_asked_for_with_options_off(
+    db, post, latte, toppings
+):
     group = db.scalar(select(ModifierGroup))
     group.is_required, group.min_selection = True, 1
     db.commit()

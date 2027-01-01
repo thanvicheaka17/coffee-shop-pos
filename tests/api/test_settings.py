@@ -53,7 +53,11 @@ def test_defaults_apply_until_saved(call, db):
 
 
 def test_update_saves_only_what_was_sent(call, db):
-    changes = {"shop_name": " Kafe ", "timezone": "Asia/Bangkok", "receipt_paper_size": "58mm"}
+    changes = {
+        "shop_name": " Kafe ",
+        "timezone": "Asia/Bangkok",
+        "receipt_paper_size": "58mm",
+    }
     response = call("PUT", URL, changes)
     assert response.status_code == 200
     assert response.json() == DEFAULTS | changes | {"shop_name": "Kafe"}
@@ -121,7 +125,9 @@ def test_default_currency_must_stay_supported(call):
 
 
 def test_nothing_is_saved_when_one_value_is_invalid(call):
-    assert call("PUT", URL, {"shop_name": "Kafe", "order_prefix": "-"}).status_code == 422
+    assert (
+        call("PUT", URL, {"shop_name": "Kafe", "order_prefix": "-"}).status_code == 422
+    )
     assert call("PUT", URL, {"shop_name": "Kafe", "tax_rate": 10}).status_code == 422
     assert call("GET", URL).json() == DEFAULTS
 
@@ -141,7 +147,9 @@ def test_unusable_saved_values_fall_back_to_the_default(call, db):
     )
     db.commit()
     assert call("GET", URL).json() == DEFAULTS
-    assert call("PUT", URL, {"timezone": "UTC"}).json() == DEFAULTS | {"timezone": "UTC"}
+    assert call("PUT", URL, {"timezone": "UTC"}).json() == DEFAULTS | {
+        "timezone": "UTC"
+    }
 
 
 def test_access(client, cashier_headers):
@@ -195,11 +203,15 @@ def test_khr_total_is_rounded_and_saved(call, client, db, order, cashier_headers
 
     rounded = order("KHR", discount_amount="10").json()
     assert (rounded["subtotal"], rounded["total_amount"]) == ("10250.00", "10200.00")
-    receipt = client.get(f"/api/orders/{rounded['id']}/receipt", headers=cashier_headers).json()
+    receipt = client.get(
+        f"/api/orders/{rounded['id']}/receipt", headers=cashier_headers
+    ).json()
     assert receipt["order"]["total_amount"] == "10200.00"
 
     assert order("USD").json()["total_amount"] == "2.55"
-    old_total = select(Order.total_amount).where(Order.order_number == before["order_number"])
+    old_total = select(Order.total_amount).where(
+        Order.order_number == before["order_number"]
+    )
     assert db.scalar(old_total) == Decimal(10250)
 
 
@@ -225,7 +237,9 @@ def test_khr_prices_follow_the_rate(call, client, cashier_headers, db):
     large = ProductVariant(name="Large", product=product)
     usd_only = ProductVariant(name="Small", product=product)
     group = ModifierGroup(name="Extras", selection_type="single", min_selection=0)
-    shot = Modifier(name="Shot", additional_price_usd=Decimal("0.50"), additional_price_khr=1)
+    shot = Modifier(
+        name="Shot", additional_price_usd=Decimal("0.50"), additional_price_khr=1
+    )
     free = Modifier(name="Ice", additional_price_usd=0, additional_price_khr=900)
     group.modifiers = [shot, free]
     db.add_all([product, large, usd_only, group])
@@ -240,7 +254,10 @@ def test_khr_prices_follow_the_rate(call, client, cashier_headers, db):
         variant_id = variant and variant.id
         db.add(
             ProductPrice(
-                product_id=product.id, variant_id=variant_id, currency=currency, price=price
+                product_id=product.id,
+                variant_id=variant_id,
+                currency=currency,
+                price=price,
             )
         )
     db.commit()

@@ -43,7 +43,7 @@ def list_customers(pagination: PaginationParams, db: Db):
             "total": total,
             "page": pagination.page,
             "page_size": pagination.page_size,
-        }
+        },
     }
 
 
@@ -63,7 +63,9 @@ def get_customer(customer_id: uuid.UUID, db: Db):
 
 
 @router.get(
-    "/{customer_id}/orders", response_model=Page[OrderSummary], dependencies=can_view_orders
+    "/{customer_id}/orders",
+    response_model=Page[OrderSummary],
+    dependencies=can_view_orders,
 )
 def list_customer_orders(
     customer_id: uuid.UUID,

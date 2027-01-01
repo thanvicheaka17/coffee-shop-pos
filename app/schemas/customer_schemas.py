@@ -6,7 +6,9 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from app.schemas.common import Text
 
 CustomerName = Annotated[Text, Field(max_length=150, examples=["Dara"])]
-CustomerEmail = Annotated[EmailStr | None, Field(max_length=255, examples=["dara@example.com"])]
+CustomerEmail = Annotated[
+    EmailStr | None, Field(max_length=255, examples=["dara@example.com"])
+]
 CustomerPhone = Annotated[
     str | None,
     Field(

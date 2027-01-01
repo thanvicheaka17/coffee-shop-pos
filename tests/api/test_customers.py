@@ -30,7 +30,12 @@ def test_only_name_is_required(client, admin_headers, create):
     response = create(name="  Dara ")
     assert response.status_code == 201
     body = response.json()
-    assert (body["name"], body["phone"], body["email"], body["notes"]) == ("Dara", None, None, None)
+    assert (body["name"], body["phone"], body["email"], body["notes"]) == (
+        "Dara",
+        None,
+        None,
+        None,
+    )
     assert client.get(f"{URL}/{body['id']}", headers=admin_headers).json() == body
 
 
@@ -63,7 +68,11 @@ def test_update_keeps_omitted_fields_and_clears_null(client, admin_headers, crea
     url = f"{URL}/{create(phone='012345678', notes='Less ice').json()['id']}"
     data = {"name": "Dara Sok", "notes": None}
     body = client.put(url, json=data, headers=admin_headers).json()
-    assert (body["name"], body["phone"], body["notes"]) == ("Dara Sok", "012345678", None)
+    assert (body["name"], body["phone"], body["notes"]) == (
+        "Dara Sok",
+        "012345678",
+        None,
+    )
 
 
 def test_list_is_sorted_and_paginated(client, admin_headers, create):
