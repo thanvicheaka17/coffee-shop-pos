@@ -937,7 +937,7 @@ export const PosScreen = clientEntry(
                     )}
                   </div>
                 )}
-                <div data-cart-items class={`min-h-44 flex-1 border-ink-200 px-4 lg:overflow-y-auto ${count > 0 || cleared ? '' : 'border-t'}`}>
+                <div data-cart-items class={`scroll-thin min-h-44 flex-1 border-ink-200 px-4 lg:overflow-y-auto ${count > 0 || cleared ? '' : 'border-t'}`}>
                   {lines.length === 0 && (
                     <div class="grid h-full min-h-44 place-content-center justify-items-center gap-3 text-center text-sm text-ink-600">
                       <Icon name="cup" class="size-10 text-ink-300" />
