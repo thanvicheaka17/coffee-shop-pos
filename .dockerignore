@@ -1,8 +1,15 @@
-# Only what the API image needs. The frontend has its own Dockerfile.
+# Only what the images need.
 *
 !requirements.txt
 !alembic.ini
 !main.py
 !migrations
 !app
+# For Dockerfile, which has the whole app. docker-compose.yml builds the frontend separately.
+!docker
+!frontend
+frontend/node_modules
+frontend/uploads
+frontend/.env
+frontend/public/styles.css
 **/__pycache__
