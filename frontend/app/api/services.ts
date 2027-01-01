@@ -57,12 +57,18 @@ export function createApi(connection: ApiConnection, authId: string) {
   let groups = (query?: Query) => list<ModifierGroup>('/modifier-groups', query)
   let roles = (query?: Query) => get<Page<Role>>('/roles', query)
 
+  // One request can need them in several places, but loads them once.
+  let settings: Promise<ShopSettings> | undefined
+
   return {
     me: () => get<CurrentUser>('/auth/me'),
 
     settings: {
-      get: () => get<ShopSettings>('/settings'),
-      update: (data: Partial<ShopSettings>) => put<ShopSettings>('/settings', data),
+      get: () => (settings ??= get<ShopSettings>('/settings')),
+      update: (data: Partial<ShopSettings>) => {
+        settings = undefined
+        return put<ShopSettings>('/settings', data)
+      },
       /** Sets every KHR price to the USD price times the rate. */
       updateKhrPrices: () => post<{ updated: number }>('/settings/khr-prices', {}),
     },

@@ -23,9 +23,6 @@ services:
     build: .
     restart: unless-stopped
     env_file: .env
-    environment:
-      # DATABASE_URL in .env is for programs outside Docker. In here the database is called "db".
-      DATABASE_URL: postgresql+psycopg://coffee_pos:${POSTGRES_PASSWORD}@db:5432/coffee_shop_pos
     depends_on:
       db:
         condition: service_healthy

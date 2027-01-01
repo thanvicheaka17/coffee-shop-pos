@@ -21,7 +21,7 @@ Then fill it in:
 | `APP_PORT` | Port of the app with Docker. Default: `5000` |
 | `APP_ENV` | `development` shows the API docs at `/docs`. `production` hides them (404) |
 | `POSTGRES_PASSWORD` | Database password. Use only letters and digits |
-| `DATABASE_URL` | Replace `PASSWORD` in it with the same database password |
+| `DATABASE_URL` | Replace `PASSWORD` in it with the same database password. For Supabase, use its **Session pooler** address instead |
 | `DEFAULT_ADMIN_EMAIL` | The first admin signs in with this as the username |
 | `DEFAULT_ADMIN_PASSWORD` | Password of the first admin |
 | `SECRET_KEY` | Generate one with `openssl rand -hex 32` |
@@ -74,7 +74,7 @@ You need Python 3.12+, Node.js 24.3+ and PostgreSQL 16.
    sudo -u postgres createdb --owner coffee_pos coffee_shop_pos
    ```
 
-2. In `.env`, change the port in `DATABASE_URL` from `5433` to `5432`, the usual port of PostgreSQL.
+2. In `.env`, change `db:5432` in `DATABASE_URL` to `localhost:5432`.
 
 3. Install the backend, create the tables and add the first data:
 

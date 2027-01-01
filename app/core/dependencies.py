@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.core.database import get_db
 from app.core.exceptions import forbidden
@@ -26,7 +26,12 @@ def get_current_session(
         raise unauthorized("Not authenticated")
 
     payload = verify_token(credentials.credentials, "access")
-    session = db.get(RefreshToken, uuid.UUID(payload["sid"]))
+    session = db.get(
+        RefreshToken,
+        uuid.UUID(payload["sid"]),
+        # Every request needs all three, so they are read in one query.
+        options=[joinedload(RefreshToken.user).joinedload(User.role)],
+    )
     if session is None or session.revoked_at is not None:
         raise unauthorized("Session has ended")
     if not session.user.is_active:
