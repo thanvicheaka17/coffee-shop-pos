@@ -1,0 +1,33 @@
+{
+  "name": "coffee-shop-pos-frontend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "NODE_ENV=development node --watch --import remix/node-tsx server.ts",
+    "hmr": "NODE_ENV=development node hmr.ts",
+    "start": "NODE_ENV=production node --import remix/node-tsx server.ts",
+    "test": "NODE_ENV=test UPLOAD_DIR=./node_modules/.cache/test-uploads remix test --type server",
+    "typecheck": "tsc --noEmit",
+    "css": "tailwindcss -i app/styles.css -o public/styles.css --minify",
+    "css:watch": "tailwindcss -i app/styles.css -o public/styles.css --watch",
+    "predev": "npm run css",
+    "prehmr": "npm run css",
+    "prestart": "npm run css",
+    "test:e2e": "NODE_ENV=test UPLOAD_DIR=./node_modules/.cache/test-uploads remix test --type e2e --playwrightConfig test/playwright.config.ts",
+    "pretest:e2e": "npm run css"
+  },
+  "engines": {
+    "node": ">=24.3.0",
+    "bun": ">=1.4.3"
+  },
+  "dependencies": {
+    "remix": "^3.5.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "@types/node": "latest",
+    "playwright": "^1.66.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "latest"
+  }
+}

@@ -1,0 +1,30 @@
+# Settings with passwords. .env.example has none, so it is kept.
+.env
+.env.*
+!.env.example
+
+# Database backups, which contain customer data
+backups/
+*.dump
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Frontend
+node_modules/
+frontend/uploads/
+frontend/public/styles.css
+
+# Logs, editors and system files
+*.log
+.vscode/
+.idea/
+.cursor/
+.claude/settings.local.json
+.DS_Store

@@ -1,0 +1,8 @@
+# Only what the API image needs. The frontend has its own Dockerfile.
+*
+!requirements.txt
+!alembic.ini
+!main.py
+!migrations
+!app
+**/__pycache__
