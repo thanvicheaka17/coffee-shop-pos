@@ -173,6 +173,18 @@ export const PosScreen = clientEntry(
 
     handle.queueTask(() => {
       window.addEventListener('pagehide', sendUnsaved, { signal: handle.signal })
+      // A refresh in full screen keeps this component: see actions/public/full-screen.ts.
+      window.addEventListener(
+        'app:refresh',
+        () => {
+          optionsCache.clear()
+          void loadProducts(1)
+          if (restored && !submitting && !refreshing && lines.length > 0) {
+            void refreshPrices(handle.signal)
+          }
+        },
+        { signal: handle.signal },
+      )
     })
 
     /** For leaving the POS: there is no time to wait for the next save. */

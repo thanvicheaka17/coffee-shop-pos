@@ -50,20 +50,23 @@ if (!hasTimeZone()) {
 // A refresh shows a list from its first page again, with the default number of rows and the same
 // filters. Only the browser knows that it was a refresh: saving something and coming back to the
 // list leaves it as it was.
-let [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
-if (visit?.type === 'reload') {
+function firstPageHref(): string | undefined {
   let firstPage = document.querySelector<HTMLAnchorElement>(
     'nav[aria-label="Pages"] a[aria-label="Page 1"]',
   )
   let rows = document.querySelector<HTMLSelectElement>('nav[aria-label="Pages"] select[name=show]')
-  if (firstPage && rows && (!firstPage.ariaCurrent || rows.selectedIndex > 0)) {
-    let url = new URL(firstPage.href)
-    url.searchParams.set('show', rows.options[0].value)
-    location.replace(url)
-  }
+  if (!firstPage || !rows || (firstPage.ariaCurrent && rows.selectedIndex <= 0)) return
+  let url = new URL(firstPage.href)
+  url.searchParams.set('show', rows.options[0].value)
+  return url.href
+}
+let [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
+if (visit?.type === 'reload') {
+  let href = firstPageHref()
+  if (href) location.replace(href)
 }
 
-// Forms are plain document submissions. This stops double submits.
+// This stops double submits. Forms load a new page, except in full screen: see full-screen.ts.
 document.addEventListener('submit', (event) => {
   let form = event.target
   if (!(form instanceof HTMLFormElement) || event.defaultPrevented) return
@@ -77,13 +80,15 @@ document.addEventListener('submit', (event) => {
 
 // The back button can restore a page exactly as it was left: allow its forms again.
 window.addEventListener('pageshow', (event) => {
-  if (!event.persisted) return
+  if (event.persisted) unlockForms()
+})
+function unlockForms() {
   for (let form of document.querySelectorAll<HTMLFormElement>('form[data-submitting]')) {
     delete form.dataset.submitting
     form.removeAttribute('aria-busy')
     for (let button of form.querySelectorAll('button')) button.style.opacity = ''
   }
-})
+}
 
 function openDialog(dialog: Element | null) {
   if (!(dialog instanceof HTMLDialogElement) || dialog.open) return
@@ -122,6 +127,8 @@ document.addEventListener(
   'close',
   (event) => {
     if (!(event.target instanceof HTMLDialogElement) || !event.target.id) return
+    // Opened again right away, to show why saving failed.
+    if (event.target.open) return
     event.target.querySelector('form')?.reset()
   },
   true,
@@ -234,6 +241,14 @@ function updateAllChoices() {
 window.addEventListener('pageshow', updateAllChoices)
 
 // A failed save comes back with its dialog open.
-openDialog(document.querySelector('dialog[data-open]'))
+let openFailedForm = () => openDialog(document.querySelector('dialog[data-open]'))
+openFailedForm()
 
-keepFullScreen(updateAllChoices)
+keepFullScreen({
+  onPage() {
+    updateAllChoices()
+    openFailedForm()
+  },
+  onFailure: unlockForms,
+  refreshHref: firstPageHref,
+})
