@@ -81,6 +81,16 @@ const TINTS = [
   'bg-lime-100 text-lime-800',
 ]
 
+/** How long a tap may use a product's options without asking the server again. */
+const OPTIONS_MAX_AGE = 5 * 60_000
+
+/** A tapped product whose options are still loading. It becomes the cart line with the same key. */
+interface PendingItem {
+  key: string
+  product: Product
+  quantity: number
+}
+
 export const PosScreen = clientEntry(
   import.meta.url,
   function PosScreen(
@@ -126,9 +136,8 @@ export const PosScreen = clientEntry(
     let listRequest: AbortController | undefined
 
     let dialog: { line: CartLine; options: ProductOptions } | null = null
-    let adding = 0
-    let clears = 0
-    let cleared: { lines: CartLine[]; customer: Customer } | null = null
+    let pending: PendingItem[] = []
+    let cleared: { lines: CartLine[]; pending: PendingItem[]; customer: Customer } | null = null
     let clearedTimer: ReturnType<typeof setTimeout> | undefined
     let checkoutAfterAdding = false
     let notice: string | null = null
@@ -325,43 +334,90 @@ export const PosScreen = clientEntry(
       handle.update()
     }
 
-    let loadOptions = (productId: string, signal?: AbortSignal) =>
-      request<ProductOptions>(routes.pos.options.href({ productId }), { signal })
+    let optionsCache = new Map<
+      string,
+      { loadedAt: number; value?: ProductOptions; promise: Promise<ProductOptions> }
+    >()
 
-    // Not tied to the click's signal: a second quick tap must add another one, not cancel the first.
-    async function add(product: Product) {
+    /** Always asks the server. What it answers is kept for the next taps. */
+    function loadOptions(productId: string) {
+      let promise = request<ProductOptions>(routes.pos.options.href({ productId }), {
+        signal: handle.signal,
+      })
+      let entry: NonNullable<ReturnType<typeof optionsCache.get>> = { loadedAt: Date.now(), promise }
+      optionsCache.set(productId, entry)
+      promise.then(
+        (value) => {
+          entry.value = value
+        },
+        () => {
+          // A failure is not kept, so the next tap tries again.
+          if (optionsCache.get(productId) === entry) optionsCache.delete(productId)
+        },
+      )
+      return entry
+    }
+
+    /** The kept options, or the request for them that is already on its way. */
+    function recentOptions(productId: string) {
+      let entry = optionsCache.get(productId)
+      if (entry && Date.now() - entry.loadedAt < OPTIONS_MAX_AGE) return entry
+      return loadOptions(productId)
+    }
+
+    /** Shows the product in the cart right away, also while its options are still loading. */
+    async function add(product: Product, quantity = 1) {
       notice = null
       created = null
       cleared = null
-      adding++
-      let clearsBefore = clears
+      let waitingItem = pending.find((item) => item.product.id === product.id)
+      if (waitingItem) {
+        waitingItem.quantity += quantity
+        handle.update()
+        return
+      }
+      let item: PendingItem = { key: crypto.randomUUID(), product, quantity }
+      let options = recentOptions(product.id)
+      if (options.value) {
+        addToCart(item, options.value)
+        handle.update()
+        return
+      }
+      pending = [...pending, item]
+      handle.queueTask(() => showAdded(item.key, true))
       handle.update()
       try {
-        let line = defaultLine(await loadOptions(product.id, handle.signal), currency)
+        let loaded = await options.promise
         // When the cart was cleared meanwhile, this item went with it.
-        let wanted = clears === clearsBefore
-        if (wanted && unitPrice(line, currency) === null) {
-          notice = `${product.name} has no ${currency} price.`
-        } else if (wanted) {
-          let before = lines
-          lines = addLine(lines, line)
-          let changed = lines.find((item) => !before.includes(item))
-          if (changed) {
-            let isNew = !before.some((item) => item.key === changed.key)
-            handle.queueTask(() => showAdded(changed.key, isNew))
-          }
-        }
+        if (!pending.includes(item)) return
+        addToCart(item, loaded)
       } catch (error) {
-        if (handle.signal.aborted) return
+        if (handle.signal.aborted || !pending.includes(item)) return
         notice = messageOf(error)
       }
-      adding--
+      pending = pending.filter((other) => other !== item)
       handle.update()
       if (notice) checkoutAfterAdding = false
-      if (adding === 0 && checkoutAfterAdding) {
+      if (pending.length === 0 && checkoutAfterAdding) {
         checkoutAfterAdding = false
         void submit()
       }
+    }
+
+    function addToCart(item: PendingItem, options: ProductOptions) {
+      let line = { ...defaultLine(options, currency), key: item.key, quantity: item.quantity }
+      if (unitPrice(line, currency) === null) {
+        notice = `${item.product.name} has no ${currency} price.`
+        return
+      }
+      let before = lines
+      lines = addLine(lines, line)
+      let changed = lines.find((other) => !before.includes(other))
+      if (!changed) return
+      let { key } = changed
+      // A line that was already on screen as pending only gets its details, without a second slide.
+      if (key === item.key && pending.includes(item)) return
+      handle.queueTask(() => showAdded(key, key === item.key))
     }
 
     /** Brings an added item into view: a new one slides in, one already in the cart flashes. */
@@ -409,8 +465,8 @@ export const PosScreen = clientEntry(
     /** Starts the order again. For a moment it can be undone, so there is no question first. */
     function clearCart() {
       clearTimeout(clearedTimer)
-      cleared = { lines, customer }
-      clears++
+      cleared = { lines, pending, customer }
+      pending = []
       checkoutAfterAdding = false
       lines = []
       customer = { type: 'walk_in' }
@@ -425,15 +481,17 @@ export const PosScreen = clientEntry(
 
     function undoClear() {
       if (!cleared) return
+      let { pending: unfinished } = cleared
       ;({ lines, customer } = cleared)
       cleared = null
+      for (let { product, quantity } of unfinished) void add(product, quantity)
       handle.update()
     }
 
     async function changeOptions(line: CartLine, signal: AbortSignal) {
       notice = null
       try {
-        let options = await loadOptions(line.product.id, signal)
+        let options = await recentOptions(line.product.id).promise
         if (signal.aborted) return
         dialog = { line, options }
       } catch (error) {
@@ -455,7 +513,7 @@ export const PosScreen = clientEntry(
           await Promise.all(
             ids.map(async (id): Promise<[string, ProductOptions | null]> => {
               try {
-                return [id, await loadOptions(id, signal)]
+                return [id, await loadOptions(id).promise]
               } catch (error) {
                 if (error instanceof RequestError && error.status === 404) return [id, null]
                 throw error
@@ -480,7 +538,7 @@ export const PosScreen = clientEntry(
     async function submit() {
       if (submitting || refreshing || !restored) return
       // An item that was just tapped belongs to this order, so wait for it.
-      if (adding > 0) {
+      if (pending.length > 0) {
         checkoutAfterAdding = true
         return
       }
@@ -542,7 +600,7 @@ export const PosScreen = clientEntry(
         currency === 'USD' ? settings.supported_currencies.find((item) => item !== shown) : undefined
       let summary = summarize(lines, currency, discount, settings.khr_rounding_rule)
       let locked = submitting || refreshing || !restored
-      let count = lines.reduce((sum, line) => sum + line.quantity, 0)
+      let count = [...lines, ...pending].reduce((sum, item) => sum + item.quantity, 0)
       let tint = (categoryId: string) =>
         TINTS[
           Math.max(
@@ -646,16 +704,20 @@ export const PosScreen = clientEntry(
             >
               {products.map((product) => {
                 let price = priceIn(product.prices, currency)
-                let inCart = lines
-                  .filter((line) => line.product.id === product.id)
-                  .reduce((sum, line) => sum + line.quantity, 0)
+                let inCart = [...lines, ...pending]
+                  .filter((item) => item.product.id === product.id)
+                  .reduce((sum, item) => sum + item.quantity, 0)
                 return (
                   <li key={product.id}>
                     <button
                       type="button"
-                      class="relative flex h-full w-full flex-col overflow-hidden rounded-2xl bg-white text-left ring-1 ring-ink-200 transition hover:ring-2 hover:ring-brand-600 active:scale-[0.98]"
+                      class="relative flex h-full w-full touch-manipulation flex-col overflow-hidden rounded-2xl bg-white text-left ring-1 ring-ink-200 transition hover:ring-2 hover:ring-brand-600 active:scale-[0.98]"
                       disabled={locked}
-                      mix={on('click', () => void add(product))}
+                      mix={[
+                        // The press comes a moment before the click, so loading gets a head start.
+                        on('pointerdown', () => void recentOptions(product.id)),
+                        on('click', () => void add(product)),
+                      ]}
                     >
                       {product.image_url ? (
                         <img
@@ -938,7 +1000,7 @@ export const PosScreen = clientEntry(
                   </div>
                 )}
                 <div data-cart-items class={`scroll-thin min-h-44 flex-1 border-ink-200 px-4 lg:overflow-y-auto ${count > 0 || cleared ? '' : 'border-t'}`}>
-                  {lines.length === 0 && (
+                  {count === 0 && (
                     <div class="grid h-full min-h-44 place-content-center justify-items-center gap-3 text-center text-sm text-ink-600">
                       <Icon name="cup" class="size-10 text-ink-300" />
                       Choose a product to start
@@ -1069,6 +1131,35 @@ export const PosScreen = clientEntry(
                         </li>
                       )
                     })}
+                    {pending.map(({ key, product, quantity }) => (
+                      <li
+                        key={key}
+                        id={`line-${key}`}
+                        aria-busy="true"
+                        class="flex min-h-23 items-start gap-3 rounded-2xl p-2.5 text-sm ring-1 ring-ink-200"
+                      >
+                        {product.image_url ? (
+                          <img
+                            class="size-18 shrink-0 rounded-xl bg-ink-100 object-cover"
+                            src={product.image_url}
+                            alt=""
+                          />
+                        ) : (
+                          <span
+                            aria-hidden="true"
+                            class={`grid size-18 shrink-0 place-items-center rounded-xl text-lg font-bold ${tint(product.category.id)}`}
+                          >
+                            {initials(product.name)}
+                          </span>
+                        )}
+                        <div class="min-w-0 flex-1">
+                          <p class="text-[0.9375rem] leading-snug font-semibold">{product.name}</p>
+                          <p class="text-ink-600">
+                            {quantity > 1 ? `Adding ${quantity}…` : 'Adding…'}
+                          </p>
+                        </div>
+                      </li>
+                    ))}
                   </ul>
                 </div>
 
@@ -1105,7 +1196,7 @@ export const PosScreen = clientEntry(
                   <button
                     class="btn btn-primary min-h-14 text-base"
                     type="button"
-                    disabled={locked || summary.error !== null}
+                    disabled={locked || (pending.length === 0 && summary.error !== null)}
                     mix={on('click', () => void submit())}
                   >
                     {submitting ? 'Checking out…' : refreshing ? 'Refreshing prices…' : 'Checkout'}
