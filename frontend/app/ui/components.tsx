@@ -458,7 +458,7 @@ export function StatusBadge(handle: Handle<{ status: OrderStatus }>) {
 export function ActiveBadge(handle: Handle<{ active: boolean }>) {
   return () => (
     <span
-      class={`badge ${handle.props.active ? STATUS_STYLES.completed : 'bg-ink-50 text-ink-600 ring-ink-300'}`}
+      class={`badge ${handle.props.active ? STATUS_STYLES.completed : 'bg-red-50 text-red-600 ring-red-300'}`}
     >
       {handle.props.active ? 'Active' : 'Inactive'}
     </span>

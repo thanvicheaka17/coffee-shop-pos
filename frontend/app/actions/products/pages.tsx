@@ -131,7 +131,13 @@ export function ProductListPage(
                           <p class="text-[0.8125rem] text-ink-600">
                             <span class="max-md:hidden">{product.sku}</span>
                             <span class="md:hidden">{product.category.name}</span>
-                            {!product.is_active && <span class="sm:hidden"> (inactive)</span>}
+                            {!product.is_active ? (
+                              <span class="sm:hidden"> (inactive)</span>
+                            ) : (
+                              !product.category.is_active && (
+                                <span class="text-red-700 sm:hidden"> (category inactive)</span>
+                              )
+                            )}
                           </p>
                         </div>
                       </div>
@@ -143,6 +149,11 @@ export function ProductListPage(
                     </td>
                     <td class="max-sm:hidden">
                       <ActiveBadge active={product.is_active} />
+                      {product.is_active && !product.category.is_active && (
+                        <p class="mt-1 text-[0.8125rem] text-red-700">
+                          Not in the POS: its category is inactive
+                        </p>
+                      )}
                     </td>
                     <td class="whitespace-nowrap max-xl:hidden">
                       <Time iso={product.created_at} timeZone={timeZone} />

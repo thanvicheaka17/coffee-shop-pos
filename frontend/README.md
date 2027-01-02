@@ -89,7 +89,7 @@ it is on HTTPS and marks its cookie as secure. Without them, forms are rejected 
 location / {
   proxy_pass http://127.0.0.1:44100;
   proxy_set_header Host $host;
-  # For the dashboard's live updates
+  # For the live updates of the dashboard and the POS
   proxy_http_version 1.1;
   proxy_set_header Upgrade $http_upgrade;
   proxy_set_header Connection $http_connection;

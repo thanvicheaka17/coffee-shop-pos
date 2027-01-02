@@ -151,7 +151,14 @@ export function refreshLine(line: CartLine, options: ProductOptions | null): Car
     if (!found) return { ...line, problem }
     modifiers.push(found)
   }
-  return { ...line, product: options.product, variant, modifiers, problem: undefined }
+  return {
+    ...line,
+    product: options.product,
+    variant,
+    modifiers,
+    hasOptions: options.variants.length > 0 || options.groups.length > 0,
+    problem: undefined,
+  }
 }
 
 /** A preview. The backend calculates the real totals. `error` says why it cannot be ordered yet. */

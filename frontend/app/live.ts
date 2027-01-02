@@ -7,7 +7,13 @@ import type { SessionStorage } from 'remix/session'
 import type { ApiConnection } from './api/client.ts'
 import { ApiError, SessionExpiredError } from './api/errors.ts'
 import { readAuthId } from './middleware/app.ts'
-import { LIVE_PATH } from './ui/public/live-path.ts'
+import { LIVE_PATHS } from './ui/public/live-path.ts'
+
+/** The address of each WebSocket here, and the one of the Python API behind it. */
+const UPSTREAM = new Map<string | undefined, string>([
+  [LIVE_PATHS.dashboard, '/ws/dashboard'],
+  [LIVE_PATHS.pos, '/ws/pos'],
+])
 
 interface LiveOptions {
   apiUrl: string
@@ -17,7 +23,7 @@ interface LiveOptions {
 }
 
 /**
- * Connects the dashboard's WebSocket to the one of the Python API. It goes through this server, so
+ * Connects the WebSockets of the dashboard and the POS to those of the Python API. They go through this server, so
  * that the browser needs no access token and no address of the API.
  *
  * Returns a function that closes every open connection.
@@ -47,7 +53,8 @@ async function connect(
   head: Buffer,
   { apiUrl, connection, cookie, sessions }: LiveOptions,
 ) {
-  if (request.url !== LIVE_PATH) return refuse(socket, 404)
+  let path = UPSTREAM.get(request.url)
+  if (!path) return refuse(socket, 404)
   // Browsers send the cookie with a WebSocket of any site, so other sites are refused here.
   if (!isSameSite(request)) return refuse(socket, 403)
   let session = await sessions.read(await cookie.parse(request.headers.cookie ?? null))
@@ -56,7 +63,7 @@ async function connect(
   let token = await connection.accessToken(authId)
   if (socket.destroyed) return
 
-  let url = new URL(`${apiUrl}/ws/dashboard`)
+  let url = new URL(apiUrl + path)
   let upstream = (url.protocol === 'https:' ? https : http).request(url, {
     agent: false,
     timeout: 15_000,

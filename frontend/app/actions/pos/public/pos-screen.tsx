@@ -4,7 +4,9 @@ import type { Currency, OrderType, Product, ShopSettings } from '../../../api/ty
 import { routes } from '../../../routes.ts'
 import { Icon } from '../../../ui/public/icon.tsx'
 import { initials } from '../../../ui/public/initials.ts'
+import { LIVE_PATHS } from '../../../ui/public/live-path.ts'
 import { formatMoney, parseMoney, priceIn, roundTotal, toKhr } from '../../../ui/public/money.ts'
+import { watchLive, type LiveChange } from '../../../ui/public/watch-live.ts'
 import {
   addLine,
   buildOrder,
@@ -114,13 +116,14 @@ export const PosScreen = clientEntry(
   ) {
     // Orders are priced and saved in USD. Choosing KHR only changes how amounts are shown.
     // A shop that turned USD off sells in KHR.
-    let currency: Currency = handle.props.settings.supported_currencies.includes('USD')
-      ? 'USD'
-      : 'KHR'
+    let orderCurrency = (): Currency =>
+      handle.props.settings.supported_currencies.includes('USD') ? 'USD' : 'KHR'
+    let currency = orderCurrency()
     let shown: Currency = handle.props.settings.default_currency
     let orderType: OrderType = 'takeaway'
     let customer: Customer = { type: 'walk_in' }
     let customerRequest: AbortController | undefined
+    let customerQuery = ''
     let customerResults: { id: string; name: string; phone: string | null }[] | null = null
     let lines: CartLine[] = []
     let discount = ''
@@ -130,6 +133,9 @@ export const PosScreen = clientEntry(
     let categoryId = ''
     let products: Product[] = []
     let page = 0
+    let loadingPage = 1
+    /** The menu changed after the products in the list were loaded. */
+    let outdated = false
     let hasMore = false
     let loading = true
     let listError: string | null = null
@@ -163,6 +169,7 @@ export const PosScreen = clientEntry(
       // Prices may have changed since the cart was saved.
       if (lines.length > 0) void refreshPrices(handle.signal)
     })
+    handle.queueTask(() => watchLive(LIVE_PATHS.pos, handle.signal, refreshLive))
     handle.signal.addEventListener('abort', () => {
       listRequest?.abort()
       customerRequest?.abort()
@@ -324,15 +331,15 @@ export const PosScreen = clientEntry(
       listRequest?.abort()
       let { signal } = (listRequest = new AbortController())
       loading = true
+      loadingPage = target
       listError = null
-      if (target === 1) products = []
+      if (target === 1) {
+        products = []
+        outdated = false
+      }
       handle.update()
       try {
-        let search = new URLSearchParams({ page: String(target), query, category_id: categoryId })
-        let result = await request<{ items: Product[]; hasMore: boolean }>(
-          `${routes.pos.products.href()}?${search}`,
-          { signal },
-        )
+        let result = await fetchProducts(target, signal)
         if (signal.aborted) return
         let known = new Set(products.map((product) => product.id))
         products = [...products, ...result.items.filter((product) => !known.has(product.id))]
@@ -344,6 +351,68 @@ export const PosScreen = clientEntry(
       }
       loading = false
       handle.update()
+      // "Show more" was tapped while the pages before it were being loaded again.
+      if (outdated) void reloadProducts().catch(() => {})
+    }
+
+    function fetchProducts(target: number, signal: AbortSignal) {
+      let search = new URLSearchParams({ page: String(target), query, category_id: categoryId })
+      return request<{ items: Product[]; hasMore: boolean }>(
+        `${routes.pos.products.href()}?${search}`,
+        { signal },
+      )
+    }
+
+    /** Loads every page in the list again. The products stay on screen meanwhile. */
+    async function reloadProducts() {
+      outdated = true
+      listRequest?.abort()
+      let { signal } = (listRequest = new AbortController())
+      // A page that was still loading comes along.
+      let last = Math.max(1, loading ? loadingPage : page)
+      try {
+        let results = await Promise.all(
+          Array.from({ length: last }, (_, index) => fetchProducts(index + 1, signal)),
+        )
+        if (signal.aborted) return
+        let found = results.flatMap((result) => result.items)
+        products = [...new Map(found.map((product) => [product.id, product])).values()]
+        page = last
+        hasMore = results[last - 1].hasMore
+        listError = null
+        outdated = false
+      } catch (error) {
+        if (signal.aborted) return
+        if (loading) listError = messageOf(error)
+        throw error
+      } finally {
+        if (!signal.aborted) {
+          loading = false
+          handle.update()
+        }
+      }
+    }
+
+    /** Shows what was changed elsewhere, without getting in the way of the order. */
+    async function refreshLive(changes: ReadonlySet<LiveChange>) {
+      let missed = changes.has('missed')
+      let searching = customer.type === 'existing' && customerResults !== null
+      await Promise.all([
+        (missed || changes.has('customers_changed')) && searching && findCustomers(customerQuery),
+        (missed || changes.has('menu_changed')) && refreshMenu(),
+      ])
+    }
+
+    async function refreshMenu() {
+      optionsCache.clear()
+      // Brings the categories and the settings, such as the exchange rate.
+      await handle.frames.top.reload()
+      if (handle.signal.aborted) return
+      let { settings, categories } = handle.props
+      currency = orderCurrency()
+      if (!settings.supported_currencies.includes(shown)) shown = settings.default_currency
+      if (categoryId && !categories.some(({ id }) => id === categoryId)) categoryId = ''
+      await Promise.all([reloadProducts(), updateLines()])
     }
 
     let optionsCache = new Map<
@@ -457,6 +526,7 @@ export const PosScreen = clientEntry(
 
     /** Lists the customers that match. Without a search, the first ones. */
     async function findCustomers(query: string) {
+      customerQuery = query
       customerRequest?.abort()
       let { signal } = (customerRequest = new AbortController())
       try {
@@ -513,6 +583,28 @@ export const PosScreen = clientEntry(
       handle.update()
     }
 
+    /** Puts the current names and prices into the cart. */
+    async function updateLines() {
+      let ids = [...new Set(lines.map((line) => line.product.id))]
+      let fresh = new Map(
+        await Promise.all(
+          ids.map(async (id): Promise<[string, ProductOptions | null]> => {
+            try {
+              return [id, await loadOptions(id).promise]
+            } catch (error) {
+              if (error instanceof RequestError && error.status === 404) return [id, null]
+              throw error
+            }
+          }),
+        ),
+      )
+      if (handle.signal.aborted) return
+      lines = lines.map((line) =>
+        fresh.has(line.product.id) ? refreshLine(line, fresh.get(line.product.id) ?? null) : line,
+      )
+      handle.update()
+    }
+
     /** Gets the current prices of everything in the cart. False when it was cancelled or failed. */
     async function refreshPrices(signal: AbortSignal): Promise<boolean> {
       let done = false
@@ -520,23 +612,8 @@ export const PosScreen = clientEntry(
       refreshing = true
       handle.update()
       try {
-        let ids = [...new Set(lines.map((line) => line.product.id))]
-        let fresh = new Map(
-          await Promise.all(
-            ids.map(async (id): Promise<[string, ProductOptions | null]> => {
-              try {
-                return [id, await loadOptions(id).promise]
-              } catch (error) {
-                if (error instanceof RequestError && error.status === 404) return [id, null]
-                throw error
-              }
-            }),
-          ),
-        )
+        await updateLines()
         if (signal.aborted) return false
-        lines = lines.map((line) =>
-          fresh.has(line.product.id) ? refreshLine(line, fresh.get(line.product.id) ?? null) : line,
-        )
         done = true
       } catch (error) {
         if (signal.aborted) return false
@@ -1089,7 +1166,7 @@ export const PosScreen = clientEntry(
                               <div class="flex items-center justify-between gap-2">
                                 <div class="flex items-center rounded-xl ring-1 ring-ink-200">
                                   <button
-                                    class="grid size-10 place-items-center rounded-xl text-brand-800 transition-colors hover:bg-brand-50 disabled:opacity-35"
+                                    class="grid size-10 place-items-center rounded-xl text-red-800 transition-colors hover:bg-red-50 disabled:opacity-35"
                                     type="button"
                                     aria-label={`One ${name} less`}
                                     disabled={locked || line.quantity <= 1}

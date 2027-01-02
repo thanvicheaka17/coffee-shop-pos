@@ -110,6 +110,7 @@ describe('cart', () => {
     let cheaper = { ...product, prices: [{ currency: 'USD', price: '2.00' }] } as Product
     let options = { product: cheaper, variants: [], groups: [] }
     assert.equal(unitPrice(refreshLine(line(), options), 'USD'), 200n)
+    assert.equal(refreshLine(line(), { ...options, variants: [large] }).hasOptions, true)
     assert.ok(refreshLine(line({ variant: large }), options).problem)
     assert.ok(refreshLine(line({ modifiers: [shot] }), options).problem)
     assert.ok(refreshLine(line(), null).problem)

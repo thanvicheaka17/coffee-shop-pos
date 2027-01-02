@@ -163,6 +163,10 @@ The WebSocket `/api/ws/dashboard` needs the same permissions, with the access to
 changes; load the report again then. PostgreSQL passes the news on (`LISTEN`/`NOTIFY`), so it works
 with more than one API process. Browsers connect through the frontend: see `frontend/app/live.ts`.
 
+`/api/ws/pos` works the same way for the POS and needs `orders.create` and `products.view`. It sends
+`{"type": "menu_changed"}` when a product, category, variant, modifier, price or setting changes, and
+`{"type": "customers_changed"}` for customers. Database triggers announce these (migration 0008).
+
 - Dates are days in the `timezone` of the request (such as `&timezone=Asia/Phnom_Penh`), or else the
   shop's time zone. Both are included. The default is the last 7 days.
 - `points` are hours for one day, then days, weeks (over 31 days) or months (over 182 days).
